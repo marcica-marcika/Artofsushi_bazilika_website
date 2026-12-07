@@ -131,6 +131,7 @@
 
   /* ---------- Attribútumok (alt, aria-label, kurzorfelirat, title) ---------- */
   const ATTR = {
+    'Ország hívószáma': 'Country calling code',
     'Válasszon üzletet': 'Choose a location',
     'Közösségi média': 'Social media',
     'Jogi információk': 'Legal information',
