@@ -274,9 +274,15 @@
             <input id="f-email" name="email" type="email" maxlength="120" required autocomplete="email" placeholder=" ">
             <label for="f-email">Email *</label>
           </div>
-          <div class="field field--half">
-            <input id="f-phone" name="phone" type="tel" maxlength="40" required autocomplete="tel" placeholder=" ">
-            <label for="f-phone">Telefonszám *</label>
+          <div class="field field--half field--tel">
+            <div class="tel">
+              <div class="tel__cc">
+                <span class="tel__cc-show" aria-hidden="true"><i>HU</i>+36</span>
+                <select id="f-cc" aria-label="Ország hívószáma"><option value="HU">Magyarország +36</option></select>
+              </div>
+              <input id="f-phone" name="phone" type="tel" maxlength="30" required autocomplete="tel" inputmode="tel" placeholder="30 123 4567">
+            </div>
+            <label for="f-phone" class="fixed">Telefonszám *</label>
           </div>
           <div class="field field--half">
             <input id="f-date" name="date" type="date" required placeholder=" ">
@@ -401,6 +407,7 @@
   <script src="js/i18n.js?v=c0d86544c5"></script>
   <script src="js/dust.js?v=1"></script>
   <script src="js/thread.js?v=1"></script>
+  <script src="js/tel.js?v=1"></script>
   <script src="js/main.js?v=1450452940"></script>
 </body>
 </html>

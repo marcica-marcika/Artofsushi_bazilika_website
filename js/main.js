@@ -692,6 +692,7 @@
     });
     if (!ok) { msg.classList.add('err'); msg.textContent = T('formErr'); return; }
     const data = Object.fromEntries(new FormData(form));
+    if (window.AOS_TEL) data.phone = AOS_TEL.full();   // „+36 30 123 4567”: a táblázatba a teljes szám kerül
     data.guests = guests;
     const shownTime = timeLabel();   // hétvégén este a sáv: „18:00 – 20:00”
     let bookedId = '';
