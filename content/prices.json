@@ -4,7 +4,7 @@
   "duration": 2,
   "service": 15,
   "drinks": {
-    "hu": "Nem tartoznak a svédasztalos árba, külön rendelhetők és külön fizetendők.",
-    "en": "Not included in the all-you-can-eat price; they are ordered and paid for separately."
+    "hu": "Nem részei a menü árának; külön rendelhetők, külön fizetendők.",
+    "en": "Not included in the all-you-can-eat price; ordered and charged separately."
   }
 }

@@ -314,7 +314,7 @@ html:not(.js) .clip img{clip-path:none;transform:none}
 .price-card__row span{display:block;font:400 10.5px var(--f-body);letter-spacing:.3em;text-transform:uppercase;color:var(--muted);margin-bottom:8px}
 .price-card__row strong{font:400 28px/1.1 var(--f-display)}
 .price-card__row .sep{width:1px;height:46px;background:var(--line)}
-.rules{list-style:none;margin:clamp(70px,8vw,120px) 0 0;padding:0;display:grid;grid-template-columns:repeat(3,1fr);gap:clamp(24px,4vw,60px)}
+.rules{list-style:none;margin:clamp(70px,8vw,120px) 0 0;padding:0;display:grid;grid-template-columns:repeat(4,1fr);gap:clamp(24px,4vw,60px)}
 .rules li{text-align:center;padding:0 10px}
 .rules__n{display:block;font:300 italic 34px/1 var(--f-display);color:var(--gold);margin-bottom:20px}
 .rules h3{margin:0 0 12px;font:400 26px/1.2 var(--f-display)}
@@ -434,6 +434,7 @@ html:not(.js) .clip img{clip-path:none;transform:none}
 
 /* ---------- Reszponzív ---------- */
 @media (max-width:1060px){
+  .rules{grid-template-columns:repeat(2,1fr);row-gap:60px}
   .nav{grid-template-columns:1fr auto}
   .nav__status{display:none}
   .hero__vertical{display:none}

@@ -17,7 +17,7 @@ import crypto from 'node:crypto';
 const ROOT = path.resolve(path.dirname(new URL(import.meta.url).pathname), '..');
 const OUT = path.join(ROOT, 'dist');
 const SKIP = new Set(['dist', 'node_modules', 'scripts', 'content', 'apps-script', 'README.md', 'DEPLOY.md', 'download-images.ps1', 'package.json', 'package-lock.json', 'wrangler.jsonc', 'wrangler.toml']);
-const PAGES = ['index.html', 'bazilika.html'];
+const PAGES = ['index.html', 'bazilika.html', 'menu/index.html'];
 
 /* ---------- tartalom ---------- */
 const C = {};
@@ -59,8 +59,8 @@ C.calc = {
   daily: t(`Minden nap ${times}`, `Open daily ${times}`),
   span: Math.round(closeH - openH),
   dur: t(`${prices.duration} óra`, `${prices.duration} hours`),
-  duration_rule: t(`Az önkiszolgáló étkezés időtartama legfeljebb ${prices.duration} óra.`, `All-you-can-eat dining is limited to ${prices.duration} hours per table.`),
-  service_rule: t(`${prices.service}% szervizdíjat számolunk fel.`, `A ${prices.service}% service charge is added to the bill.`),
+  duration_rule: t(`Az étkezés időtartama legfeljebb ${prices.duration} óra.`, `Your table is yours for up to ${prices.duration} hours.`),
+  service_rule: t(`A végösszeget ${prices.service}% szervizdíj egészíti ki.`, `A ${prices.service}% service charge is added to the bill.`),
   child: `${huNum(prices.child)} Ft`,
   meta: t(`Art of Sushi Bazilika – korlátlan (all you can eat) prémium sushi étterem a Szent István-bazilika mellett. Budapest, Sas u. 4, 1051. Nyitva minden nap ${info.open}–${info.close}. Asztalfoglalás online vagy: ${info.phone}.`,
     `Art of Sushi Bazilika – all-you-can-eat premium sushi restaurant beside St Stephen’s Basilica. Budapest, Sas u. 4, 1051. Open daily ${info.open}–${info.close}. Book online or call ${info.phone}.`),
@@ -219,7 +219,7 @@ fs.writeFileSync(path.join(OUT, 'js', 'content-i18n.js'),
 
 // gyorsítótár-törés: ?v= = a fájl tartalmának hash-e (minden HTML-ben a dist/-ben)
 const hashOf = f => crypto.createHash('sha256').update(fs.readFileSync(f)).digest('hex').slice(0, 10);
-for (const p of fs.readdirSync(OUT).filter(f => f.endsWith('.html'))) {
+for (const p of [...fs.readdirSync(OUT).filter(f => f.endsWith('.html')), 'menu/index.html']) {
   const file = path.join(OUT, p);
   const html = fs.readFileSync(file, 'utf8').replace(/((?:href|src)=")(\/?)([\w./-]+\.(?:css|js))\?v=[^"]*"/g, (m, a, slash, f) => {
     const abs = path.join(OUT, f);
