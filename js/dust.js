@@ -63,11 +63,20 @@
     if (reduce) P.forEach(p => { p.x = p.tx; p.y = p.ty; });
   }
 
-  addEventListener('pointermove', e => {
+  // egér: követi és szétfújja. Érintés: csak az ujj alatt, szelíden, és elengedéskor megszűnik
+  // (korábban az első érintés óriási „sebességet” adott → a logó szétszaladt)
+  let touch = false;
+  const lim = v => Math.max(-30, Math.min(30, v));
+  const at = e => {
     const r = hero.getBoundingClientRect(), nx = e.clientX - r.left, ny = e.clientY - r.top;
-    mvx = nx - mx; mvy = ny - my; mx = nx; my = ny;
-  }, { passive: true });
-  hero.addEventListener('pointerleave', () => { mx = my = -1e4; });
+    const fresh = mx < -1e3;
+    mvx = fresh ? 0 : lim(nx - mx); mvy = fresh ? 0 : lim(ny - my); mx = nx; my = ny;
+  };
+  const off = () => { mx = my = -1e4; mvx = mvy = 0; };
+  addEventListener('pointerdown', e => { touch = e.pointerType !== 'mouse'; if (touch) { off(); at(e); } }, { passive: true });
+  addEventListener('pointermove', e => { touch = e.pointerType !== 'mouse'; at(e); }, { passive: true });
+  ['pointerup', 'pointercancel'].forEach(t => addEventListener(t, e => { if (e.pointerType !== 'mouse') off(); }, { passive: true }));
+  hero.addEventListener('pointerleave', off);
 
   function frame(t) {
     raf = 0;
@@ -84,7 +93,7 @@
       ctx.fillStyle = '#c4a46c';
       ctx.fillRect(p.x, p.y, p.s, p.s);
     }
-    const R2 = 120 * 120;
+    const R = touch ? 70 : 120, R2 = R * R, F0 = touch ? 1.4 : 3.2;
     for (const p of P) {
       const k = reduce ? 1 : Math.min(1, Math.max(0, (el - 150 - p.d) / 1800));
       const pull = .006 + .07 * k * k;
@@ -96,7 +105,7 @@
       p.vx += (tx - p.x) * pull; p.vy += (ty - p.y) * pull;
       const dx = p.x - mx, dy = p.y - my, d2 = dx * dx + dy * dy;
       if (d2 < R2) {   // egér: taszít és kicsit megpörget
-        const f = (1 - d2 / R2) * 3.2, d = Math.sqrt(d2) || 1;
+        const f = (1 - d2 / R2) * F0, d = Math.sqrt(d2) || 1;
         p.vx += (dx / d) * f + (-dy / d) * f * .6 + mvx * .02;
         p.vy += (dy / d) * f + (dx / d) * f * .6 + mvy * .02;
       }

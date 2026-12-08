@@ -1,17 +1,21 @@
-/* Jogi oldalak: HU / EN váltás (ugyanaz a választás, mint a fő oldalon) */
+/* Jogi oldalak: HU / EN (a többi nyelven angolul). A „vissza” link a látogató nyelvének oldalára mutat. */
 (() => {
   const KEY = 'aos-lang';
+  const SUP = ['en', 'de', 'fr', 'it', 'es', 'pl', 'cs', 'ko'];
   const q = new URLSearchParams(location.search).get('lang');
-  let l = q === 'en' || q === 'hu' ? q : null;
-  if (!l) try { l = localStorage.getItem(KEY); } catch (e) {}
-  if (!l) l = (navigator.language || 'hu').toLowerCase().startsWith('hu') ? 'hu' : 'en';
-  const set = v => {
+  let site = null;
+  try { site = localStorage.getItem(KEY); } catch (e) {}
+  if (q === 'hu' || SUP.includes(q)) site = q;
+  if (!site) site = (navigator.language || 'hu').toLowerCase().startsWith('hu') ? 'hu' : 'en';
+  const back = document.querySelector('.legal__top > a');
+  if (back) back.href = SUP.includes(site) ? `/${site}/bazilika` : '/bazilika';
+  const set = (v, save) => {
     document.documentElement.lang = v;
     document.querySelectorAll('.lang button').forEach(b => b.setAttribute('aria-pressed', b.dataset.lang === v));
     const t = document.querySelector(`[data-title-${v}]`);
     if (t) document.title = t.getAttribute(`data-title-${v}`);
-    try { localStorage.setItem(KEY, v); } catch (e) {}
+    if (save) try { localStorage.setItem(KEY, v); } catch (e) {}
   };
-  set(l);
-  document.addEventListener('click', e => { const b = e.target.closest('.lang button'); if (b) set(b.dataset.lang); });
+  set(site === 'hu' ? 'hu' : 'en');
+  document.addEventListener('click', e => { const b = e.target.closest('.lang button'); if (b) set(b.dataset.lang, b.dataset.lang === 'hu' || site === 'hu'); });
 })();

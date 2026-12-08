@@ -39,6 +39,7 @@
   document.documentElement.lang = lang;
   document.getElementById('ask').textContent = ASK[lang];
   document.getElementById('ask2').textContent = lang === 'en' ? ASK.hu : ASK.en;
+  if (lang !== 'hu') document.getElementById('site').href = '/' + lang + '/bazilika';
   var note = document.getElementById('note');
   if (NOTE[lang]) { note.textContent = NOTE[lang]; note.hidden = false; }
 

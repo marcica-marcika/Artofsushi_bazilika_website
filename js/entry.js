@@ -42,7 +42,7 @@
     if (prefetched) return;
     prefetched = true;
     const l = document.createElement('link');
-    l.rel = 'prefetch'; l.href = 'bazilika.html';
+    l.rel = 'prefetch'; l.href = shops[0].getAttribute('href');
     document.head.appendChild(l);
   });
 
