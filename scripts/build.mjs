@@ -63,8 +63,8 @@ C.calc = {
   daily: t(`Minden nap ${times}`, `Open daily ${times}`),
   span: Math.round(closeH - openH),
   dur: t(`${prices.duration} óra`, `${prices.duration} hours`),
-  duration_rule: t(`Az önkiszolgáló étkezés időtartama legfeljebb ${prices.duration} óra.`, `All-you-can-eat dining is limited to ${prices.duration} hours per table.`),
-  service_rule: t(`${prices.service}% szervizdíjat számolunk fel.`, `A ${prices.service}% service charge is added to the bill.`),
+  duration_rule: t(`Az étkezés időtartama legfeljebb ${prices.duration} óra.`, `Your table is yours for up to ${prices.duration} hours.`),
+  service_rule: t(`A végösszeget ${prices.service}% szervizdíj egészíti ki.`, `A ${prices.service}% service charge is added to the bill.`),
   child: `${huNum(prices.child)} Ft`,
   meta: t(`Art of Sushi Bazilika – korlátlan (all you can eat) prémium sushi étterem a Szent István-bazilika mellett. Budapest, Sas u. 4, 1051. Nyitva minden nap ${info.open}–${info.close}. Asztalfoglalás online vagy: ${info.phone}.`,
     `Art of Sushi Bazilika – all-you-can-eat premium sushi restaurant beside St Stephen’s Basilica. Budapest, Sas u. 4, 1051. Open daily ${info.open}–${info.close}. Book online or call ${info.phone}.`),
@@ -219,6 +219,8 @@ for (const p of PAGES) {
   html = html.replace(/"sameAs":\s*\[[^\]]*\]/, `"sameAs": ${JSON.stringify([info.facebook, info.instagram, info.tiktok].filter(Boolean)).replace(/,/g, ',')}`);
   BASE[p] = html;
 }
+// étlap-nyelvválasztó (QR-kód): egyetlen, nyelvfüggetlen oldal, csak az árak jönnek a CMS-ből
+fs.writeFileSync(path.join(OUT, 'menu', 'index.html'), render(fs.readFileSync(path.join(ROOT, 'menu', 'index.html'), 'utf8'), C, 0));
 fs.writeFileSync(path.join(OUT, 'js', 'content-i18n.js'),
   `/* automatikusan készül (scripts/build.mjs) – ne szerkessze */\nwindow.AOS_RUNTIME = ${JSON.stringify(runtime)};\n`);
 
@@ -271,7 +273,7 @@ for (const [code, set] of Object.entries(report)) {
 
 // gyorsítótár-törés: ?v= = a fájl tartalmának hash-e (minden HTML-ben a dist/-ben)
 const hashOf = f => crypto.createHash('sha256').update(fs.readFileSync(f)).digest('hex').slice(0, 10);
-const htmlFiles = [...fs.readdirSync(OUT).filter(f => f.endsWith('.html')), ...LANGS.filter(l => l.code !== 'hu').flatMap(l => PAGES.map(p => `${l.code}/${p}`))];
+const htmlFiles = [...fs.readdirSync(OUT).filter(f => f.endsWith('.html')), 'menu/index.html', ...LANGS.filter(l => l.code !== 'hu').flatMap(l => PAGES.map(p => `${l.code}/${p}`))];
 for (const p of htmlFiles) {
   const file = path.join(OUT, p);
   const html = fs.readFileSync(file, 'utf8').replace(/((?:href|src)=")(\/?)([\w./-]+\.(?:css|js))\?v=[^"]*"/g, (m, a, slash, f) => {
