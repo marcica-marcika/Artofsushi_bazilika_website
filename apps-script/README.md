@@ -49,7 +49,7 @@
 | Dátum / Időpont / Létszám | 用餐日期、时间、人数 |
 | Név / Telefon / Email | 客人信息 |
 | Egyéb kérés | 客人备注 |
-| Nyelv | HU / EN，决定邮件语言 |
+| Nyelv | 网站语言（HU / EN / DE / FR / IT / ES / PL / CS / KO），客人收到对应语言的邮件；店员手写的回复：匈牙利客人用匈牙利文，其他客人一律用英文 |
 | Állapot | Új · Visszaigazolva · Elutasítva · Megjelent · Nem jelent meg |
 | Kezelte | 谁发的确认 |
 | Belső megjegyzés | 店内备注，客人看不到 |

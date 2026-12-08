@@ -16,7 +16,7 @@
   const MAIN = { 1: 'US', 7: 'RU', 44: 'GB', 39: 'IT', 47: 'NO', 61: 'AU', 262: 'RE', 358: 'FI', 590: 'GP', 599: 'CW', 212: 'MA' };
   const DEFAULT = 'HU';
 
-  const lang = () => (window.AOS_I18N ? AOS_I18N.lang : document.documentElement.lang) === 'en' ? 'en' : 'hu';
+  const lang = () => (window.AOS_I18N ? AOS_I18N.lang : document.documentElement.lang) || 'hu';
   function names(l) {
     let dn = null;
     try { dn = new Intl.DisplayNames([l], { type: 'region' }); } catch {}
@@ -30,7 +30,7 @@
     sel.textContent = '';
     items.forEach(c => sel.add(new Option(`${c.name} +${c.dial}`, c.iso)));
     sel.value = BY[keep] ? keep : DEFAULT;
-    sel.setAttribute('aria-label', l === 'en' ? 'Country calling code' : 'Ország hívószáma');
+    sel.setAttribute('aria-label', (window.AOS_I18N && AOS_I18N.s('cc')) || 'Ország hívószáma');
     sync();
   }
 

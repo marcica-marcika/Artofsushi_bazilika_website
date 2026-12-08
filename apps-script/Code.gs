@@ -177,7 +177,7 @@ function clean_(d) {
   const name = s(d.name, 80), email = s(d.email, 120), phone = s(d.phone, 40);
   const date = s(d.date, 10), time = s(d.time, 5), note = s(d.note, 500);
   const guests = parseInt(d.guests, 10);
-  const lang = d.lang === 'en' ? 'en' : 'hu';
+  const lang = langOf_(d.lang);
   if (!name || URL_RE.test(name) || /[<>]/.test(name)) return null;  // névben nincs link (spam a vendégnek küldött levélben)
   if (!/^[^@\s<>",;]+@[^@\s<>"',;]+\.[a-z]{2,}$/i.test(email)) return null;
   if (!/^[\d\s()+\-./]+$/.test(phone) || phone.replace(/\D/g, '').length < 6) return null;
@@ -210,18 +210,45 @@ function slotLabel_(dateObj, time) {
 /* =========================================================
    2. E-mailek
    ========================================================= */
+/* Nyelvek: a weboldal nyelve (Nyelv oszlop). A vendég a saját nyelvén kapja a levelet.
+   A személyzet szabad szöveges válasza: magyar vendégnek magyarul, mindenki másnak angolul. */
+const LANGS_ = ['hu', 'en', 'de', 'fr', 'it', 'es', 'pl', 'cs', 'ko'];
+function langOf_(v) { const l = String(v || '').trim().toLowerCase(); return LANGS_.indexOf(l) >= 0 ? l : 'hu'; }
+
 const DAYS = {
   hu: ['vasárnap', 'hétfő', 'kedd', 'szerda', 'csütörtök', 'péntek', 'szombat'],
-  en: ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday']
+  en: ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'],
+  de: ['Sonntag', 'Montag', 'Dienstag', 'Mittwoch', 'Donnerstag', 'Freitag', 'Samstag'],
+  fr: ['dimanche', 'lundi', 'mardi', 'mercredi', 'jeudi', 'vendredi', 'samedi'],
+  it: ['domenica', 'lunedì', 'martedì', 'mercoledì', 'giovedì', 'venerdì', 'sabato'],
+  es: ['domingo', 'lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado'],
+  pl: ['niedziela', 'poniedziałek', 'wtorek', 'środa', 'czwartek', 'piątek', 'sobota'],
+  cs: ['neděle', 'pondělí', 'úterý', 'středa', 'čtvrtek', 'pátek', 'sobota'],
+  ko: ['일요일', '월요일', '화요일', '수요일', '목요일', '금요일', '토요일']
 };
 const MONTHS = {
   hu: ['január', 'február', 'március', 'április', 'május', 'június', 'július', 'augusztus', 'szeptember', 'október', 'november', 'december'],
-  en: ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December']
+  en: ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'],
+  de: ['Januar', 'Februar', 'März', 'April', 'Mai', 'Juni', 'Juli', 'August', 'September', 'Oktober', 'November', 'Dezember'],
+  fr: ['janvier', 'février', 'mars', 'avril', 'mai', 'juin', 'juillet', 'août', 'septembre', 'octobre', 'novembre', 'décembre'],
+  it: ['gennaio', 'febbraio', 'marzo', 'aprile', 'maggio', 'giugno', 'luglio', 'agosto', 'settembre', 'ottobre', 'novembre', 'dicembre'],
+  es: ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'],
+  pl: ['stycznia', 'lutego', 'marca', 'kwietnia', 'maja', 'czerwca', 'lipca', 'sierpnia', 'września', 'października', 'listopada', 'grudnia'],
+  cs: ['ledna', 'února', 'března', 'dubna', 'května', 'června', 'července', 'srpna', 'září', 'října', 'listopadu', 'prosince']
 };
 function fmtDate_(dt, lang) {
-  return lang === 'en'
-    ? `${DAYS.en[dt.getDay()]}, ${dt.getDate()} ${MONTHS.en[dt.getMonth()]} ${dt.getFullYear()}`
-    : `${dt.getFullYear()}. ${MONTHS.hu[dt.getMonth()]} ${dt.getDate()}., ${DAYS.hu[dt.getDay()]}`;
+  const d = dt.getDate(), m = dt.getMonth(), y = dt.getFullYear(), w = dt.getDay();
+  switch (lang) {
+    case 'en': return `${DAYS.en[w]}, ${d} ${MONTHS.en[m]} ${y}`;
+    case 'de': return `${DAYS.de[w]}, ${d}. ${MONTHS.de[m]} ${y}`;
+    case 'fr': return `${DAYS.fr[w]} ${d === 1 ? '1er' : d} ${MONTHS.fr[m]} ${y}`;
+    case 'it': return `${DAYS.it[w]} ${d} ${MONTHS.it[m]} ${y}`;
+    case 'es': return `${DAYS.es[w]}, ${d} de ${MONTHS.es[m]} de ${y}`;
+    case 'pl': return `${DAYS.pl[w]}, ${d} ${MONTHS.pl[m]} ${y}`;
+    case 'cs': return `${DAYS.cs[w]} ${d}. ${MONTHS.cs[m]} ${y}`;
+    case 'ko': return `${y}년 ${m + 1}월 ${d}일 ${DAYS.ko[w]}`;
+    default: return `${y}. ${MONTHS.hu[m]} ${d}., ${DAYS.hu[w]}`;
+  }
 }
 
 const TPL = {
@@ -247,6 +274,53 @@ const LBL = {
   hu: { hello: n => `Kedves ${n}!`, date: 'Dátum', time: 'Időpont', guests: 'Létszám', g: n => `${n} fő`, note: 'Egyéb kérés', reply: 'Kérésével kapcsolatban', addr: 'Cím', bye: 'Üdvözlettel' },
   en: { hello: n => `Dear ${n},`, date: 'Date', time: 'Time', guests: 'Guests', g: n => `${n}`, note: 'Requests', reply: 'About your request', addr: 'Address', bye: 'Kind regards' }
 };
+
+// további nyelvek (a weboldal nyelve szerint) · 其他语言的邮件模板
+Object.assign(TPL.received, {
+  de: { subject: 'Wir haben Ihre Reservierungsanfrage erhalten', lead: 'Vielen Dank für Ihre Reservierungsanfrage! Wir bestätigen sie in Kürze per E-Mail. Diese Angaben haben wir erhalten:', foot: 'In dringenden Fällen rufen Sie uns an:' },
+  fr: { subject: 'Nous avons bien reçu votre demande de réservation', lead: 'Merci pour votre demande de réservation ! Nous vous la confirmerons très vite par e-mail. Voici les informations reçues :', foot: 'En cas d’urgence, appelez-nous au' },
+  it: { subject: 'Abbiamo ricevuto la tua richiesta di prenotazione', lead: 'Grazie per la tua richiesta di prenotazione! Te la confermeremo a breve via e-mail. Ecco i dati che abbiamo ricevuto:', foot: 'Per urgenze chiamaci al' },
+  es: { subject: 'Hemos recibido su solicitud de reserva', lead: '¡Gracias por su solicitud de reserva! Se la confirmaremos en breve por correo. Estos son los datos que hemos recibido:', foot: 'Si es urgente, llámenos al' },
+  pl: { subject: 'Otrzymaliśmy prośbę o rezerwację', lead: 'Dziękujemy za prośbę o rezerwację! Wkrótce potwierdzimy ją e-mailem. Otrzymaliśmy następujące dane:', foot: 'W pilnych sprawach prosimy dzwonić:' },
+  cs: { subject: 'Vaši žádost o rezervaci jsme obdrželi', lead: 'Děkujeme za vaši žádost o rezervaci! Brzy vám ji potvrdíme e-mailem. Obdrželi jsme tyto údaje:', foot: 'V naléhavém případě nám zavolejte:' },
+  ko: { subject: '예약 요청이 접수되었습니다', lead: '예약 요청해 주셔서 감사합니다! 곧 이메일로 확정해 드리겠습니다. 접수된 내용은 다음과 같습니다:', foot: '급한 경우 전화 주세요:' }
+});
+Object.assign(TPL.confirm, {
+  de: { subject: 'Ihre Reservierung ist bestätigt', lead: 'Gerne bestätigen wir Ihre Reservierung:', foot: 'Falls sich Ihre Pläne ändern, antworten Sie bitte auf diese E-Mail oder rufen Sie uns an:' },
+  fr: { subject: 'Votre table est confirmée', lead: 'Nous avons le plaisir de confirmer votre réservation :', foot: 'Si vos projets changent, répondez à cet e-mail ou appelez-nous au' },
+  it: { subject: 'Il tuo tavolo è confermato', lead: 'Siamo lieti di confermare la tua prenotazione:', foot: 'Se i tuoi piani cambiano, rispondi a questa e-mail o chiamaci al' },
+  es: { subject: 'Su mesa está confirmada', lead: 'Nos complace confirmar su reserva:', foot: 'Si cambian sus planes, responda a este correo o llámenos al' },
+  pl: { subject: 'Rezerwacja potwierdzona', lead: 'Z przyjemnością potwierdzamy Państwa rezerwację:', foot: 'Jeśli plany się zmienią, prosimy odpowiedzieć na tę wiadomość lub zadzwonić:' },
+  cs: { subject: 'Vaše rezervace je potvrzena', lead: 'S radostí potvrzujeme vaši rezervaci:', foot: 'Pokud se vaše plány změní, odpovězte prosím na tento e-mail nebo nám zavolejte:' },
+  ko: { subject: '예약이 확정되었습니다', lead: '예약이 확정되었음을 알려 드립니다:', foot: '일정이 변경되면 이 메일에 회신하시거나 전화 주세요:' }
+});
+Object.assign(TPL.reject, {
+  de: { subject: 'Ihre Reservierungsanfrage – leider kein Tisch frei', lead: 'Vielen Dank für Ihre Anfrage. Leider haben wir zur gewünschten Zeit keinen freien Tisch:', foot: 'Gerne finden wir einen anderen Termin für Sie. Antworten Sie auf diese E-Mail oder rufen Sie uns an:' },
+  fr: { subject: 'Votre demande de réservation – aucune table disponible', lead: 'Merci pour votre demande. Malheureusement, nous n’avons pas de table disponible à l’heure souhaitée :', foot: 'Nous serons ravis de vous proposer un autre horaire. Répondez à cet e-mail ou appelez-nous au' },
+  it: { subject: 'La tua richiesta di prenotazione – nessun tavolo disponibile', lead: 'Grazie per la richiesta. Purtroppo non abbiamo tavoli disponibili all’orario richiesto:', foot: 'Saremo felici di trovarti un altro orario. Rispondi a questa e-mail o chiamaci al' },
+  es: { subject: 'Su solicitud de reserva – no hay mesa disponible', lead: 'Gracias por su solicitud. Lamentablemente no tenemos mesa disponible a la hora solicitada:', foot: 'Estaremos encantados de buscarle otro horario. Responda a este correo o llámenos al' },
+  pl: { subject: 'Prośba o rezerwację – brak wolnego stolika', lead: 'Dziękujemy za zapytanie. Niestety w wybranym terminie nie mamy wolnego stolika:', foot: 'Chętnie pomożemy znaleźć inny termin. Prosimy odpowiedzieć na tę wiadomość lub zadzwonić:' },
+  cs: { subject: 'Vaše žádost o rezervaci – bohužel nemáme volný stůl', lead: 'Děkujeme za vaši žádost. V požadovaném čase bohužel nemáme volný stůl:', foot: 'Rádi vám najdeme jiný termín. Odpovězte na tento e-mail nebo nám zavolejte:' },
+  ko: { subject: '예약 요청 – 죄송하지만 빈 테이블이 없습니다', lead: '문의해 주셔서 감사합니다. 아쉽게도 요청하신 시간에는 빈 테이블이 없습니다:', foot: '다른 시간을 찾아 드리겠습니다. 이 메일에 회신하시거나 전화 주세요:' }
+});
+Object.assign(TPL.cancel, {
+  de: { subject: 'Ihre frühere Reservierung wurde storniert', lead: b => `Da wir für denselben Tag Ihre neue Uhrzeit (${b.newTime}) bestätigt haben, haben wir Ihre frühere Reservierung unten storniert. Die neue Reservierung bleibt bestehen.`, foot: 'Falls Sie doch beide Termine benötigen, antworten Sie auf diese E-Mail oder rufen Sie uns an:' },
+  fr: { subject: 'Votre réservation précédente a été annulée', lead: b => `Comme nous avons confirmé votre nouvel horaire (${b.newTime}) pour le même jour, nous avons annulé votre réservation précédente ci-dessous. Votre nouvelle réservation reste confirmée.`, foot: 'Si vous avez besoin des deux horaires, répondez à cet e-mail ou appelez-nous au' },
+  it: { subject: 'La tua prenotazione precedente è stata annullata', lead: b => `Poiché abbiamo confermato il tuo nuovo orario (${b.newTime}) per lo stesso giorno, abbiamo annullato la prenotazione precedente qui sotto. La nuova prenotazione resta confermata.`, foot: 'Se ti servono entrambi gli orari, rispondi a questa e-mail o chiamaci al' },
+  es: { subject: 'Su reserva anterior ha sido cancelada', lead: b => `Como hemos confirmado su nueva hora (${b.newTime}) para el mismo día, hemos cancelado su reserva anterior que figura abajo. La nueva reserva sigue confirmada.`, foot: 'Si necesita ambas horas, responda a este correo o llámenos al' },
+  pl: { subject: 'Wcześniejsza rezerwacja została anulowana', lead: b => `Ponieważ potwierdziliśmy nową godzinę (${b.newTime}) na ten sam dzień, anulowaliśmy poniższą wcześniejszą rezerwację. Nowa rezerwacja pozostaje aktualna.`, foot: 'Jeśli potrzebują Państwo obu terminów, prosimy odpowiedzieć na tę wiadomość lub zadzwonić:' },
+  cs: { subject: 'Vaše dřívější rezervace byla zrušena', lead: b => `Protože jsme na stejný den potvrdili váš nový čas (${b.newTime}), vaši dřívější rezervaci níže jsme zrušili. Nová rezervace zůstává platná.`, foot: 'Pokud potřebujete oba termíny, odpovězte na tento e-mail nebo nám zavolejte:' },
+  ko: { subject: '이전 예약이 취소되었습니다', lead: b => `같은 날 새로운 시간(${b.newTime})으로 예약이 확정되어, 아래의 이전 예약은 취소되었습니다. 새 예약은 그대로 유지됩니다.`, foot: '두 예약이 모두 필요하시면 이 메일에 회신하시거나 전화 주세요:' }
+});
+Object.assign(LBL, {
+  de: { hello: n => `Guten Tag, ${n},`, date: 'Datum', time: 'Uhrzeit', guests: 'Personen', g: n => `${n}`, note: 'Wünsche', reply: 'Zu Ihrer Anfrage', addr: 'Adresse', bye: 'Mit freundlichen Grüßen' },
+  fr: { hello: n => `Bonjour ${n},`, date: 'Date', time: 'Heure', guests: 'Couverts', g: n => `${n}`, note: 'Demandes', reply: 'Concernant votre demande', addr: 'Adresse', bye: 'Bien cordialement' },
+  it: { hello: n => `Gentile ${n},`, date: 'Data', time: 'Orario', guests: 'Persone', g: n => `${n}`, note: 'Richieste', reply: 'In merito alla tua richiesta', addr: 'Indirizzo', bye: 'Cordiali saluti' },
+  es: { hello: n => `Estimado/a ${n}:`, date: 'Fecha', time: 'Hora', guests: 'Personas', g: n => `${n}`, note: 'Peticiones', reply: 'Sobre su petición', addr: 'Dirección', bye: 'Un cordial saludo' },
+  pl: { hello: n => `Dzień dobry, ${n},`, date: 'Data', time: 'Godzina', guests: 'Liczba osób', g: n => `${n}`, note: 'Życzenia', reply: 'W sprawie Państwa prośby', addr: 'Adres', bye: 'Z wyrazami szacunku' },
+  cs: { hello: n => `Dobrý den, ${n},`, date: 'Datum', time: 'Čas', guests: 'Počet osob', g: n => `${n}`, note: 'Přání', reply: 'K vašemu přání', addr: 'Adresa', bye: 'S pozdravem' },
+  ko: { hello: n => `${n}님, 안녕하세요.`, date: '날짜', time: '시간', guests: '인원', g: n => `${n}명`, note: '요청 사항', reply: '요청 사항에 대한 답변', addr: '주소', bye: '감사합니다' }
+});
 
 function esc_(s) { return String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c])); }
 
@@ -394,7 +468,7 @@ function flushPending_() {
       const b = {
         name: get('Név'), email: get('Email'), time: fmtTime_(get('Időpont')), guests: get('Létszám'),
         dateObj: new Date(get('Dátum')), note: guestNote_(get('Egyéb kérés')), reply: p.reply || '',
-        lang: String(get('Nyelv')).toLowerCase() === 'en' ? 'en' : 'hu'
+        lang: langOf_(get('Nyelv'))
       };
       try { sendGuest_(p.kind, b); }
       catch (err) { out.left++; if (String(err && err.message) === QUOTA_ERR) noQuota = true; else console.error('pending', err); continue; }
@@ -469,7 +543,7 @@ function decide_(sh, r, kind, edit) {
   const undo = () => { if (edit) stCell.setValue(edit.old); };
   const b = {
     name: get('Név'), email: get('Email'), time: fmtTime_(get('Időpont')), guests: get('Létszám'),
-    dateObj: new Date(get('Dátum')), note: get('Egyéb kérés'), lang: String(get('Nyelv')).toLowerCase() === 'en' ? 'en' : 'hu'
+    dateObj: new Date(get('Dátum')), note: get('Egyéb kérés'), lang: langOf_(get('Nyelv'))
   };
   const key = sentKey_(kind, get('Azonosító'), b.email);
   const label = kind === 'confirm' ? 'visszaigazolást' : 'elutasítást';
@@ -492,10 +566,10 @@ function decide_(sh, r, kind, edit) {
   const req = guestNote_(b.note);
   b.note = req;                      // a levélbe csak a vendég saját szövege kerül (a ⚠ jelzés nem)
   if (req) {
-    const langName = b.lang === 'en' ? 'angolul · 用英文' : 'magyarul · 用匈牙利文';
+    const langName = b.lang === 'hu' ? 'magyarul · 用匈牙利文' : 'angolul · 用英文';
     const p = ui.prompt(`Válasz a vendég kérésére · 回复客人的要求`,
       `A vendég kérése · 客人备注:\n„${req}”\n\nÍrja be a választ (${langName}) — bekerül a levélbe. Üresen hagyva csak a ${label} megy ki.\n` +
-      `在下面写回复（${b.lang === 'en' ? '英文' : '匈牙利文'}），会写进邮件；留空就只发${zh}邮件，这一格继续标「待回复」。`, ui.ButtonSet.OK_CANCEL);
+      `在下面写回复（${b.lang === 'hu' ? '匈牙利文' : '英文'}），会写进邮件；留空就只发${zh}邮件，这一格继续标「待回复」。`, ui.ButtonSet.OK_CANCEL);
     if (p.getSelectedButton() !== ui.Button.OK) { undo(); return; }
     b.reply = p.getResponseText().trim();
   }
@@ -567,7 +641,7 @@ function cancelEarlierSameDay_(sh, r) {
         sendGuest_('cancel', {
           name: get(v, 'Név'), email, time: fmtTime_(get(v, 'Időpont')), guests: get(v, 'Létszám'),
           dateObj: new Date(get(v, 'Dátum')), note: '', newTime,
-          lang: String(get(v, 'Nyelv')).toLowerCase() === 'en' ? 'en' : 'hu'
+          lang: langOf_(get(v, 'Nyelv'))
         });
       } catch (err) { console.error(err); }
     }
@@ -985,7 +1059,7 @@ function noteFlag_(note) {
 // a szkript saját, automatikus levelei (ezek nem számítanak „válasznak”)
 function autoSubjects_() {
   const out = new Set();
-  Object.keys(TPL).forEach(k => ['hu', 'en'].forEach(lg => out.add(`${TPL[k][lg].subject} – ${CFG.RESTAURANT}`)));
+  Object.keys(TPL).forEach(k => LANGS_.forEach(lg => out.add(`${TPL[k][lg].subject} – ${CFG.RESTAURANT}`)));
   return out;
 }
 
@@ -995,7 +1069,14 @@ function autoSubjects_() {
    Utána a ✉ / 📝 jelzés eltűnik. */
 const REPLY_TPL = {
   hu: { subject: 'Foglalásával kapcsolatban', booking: 'Az Ön foglalása' },
-  en: { subject: 'About your booking', booking: 'Your booking' }
+  en: { subject: 'About your booking', booking: 'Your booking' },
+  de: { subject: 'Zu Ihrer Reservierung', booking: 'Ihre Reservierung' },
+  fr: { subject: 'À propos de votre réservation', booking: 'Votre réservation' },
+  it: { subject: 'In merito alla tua prenotazione', booking: 'La tua prenotazione' },
+  es: { subject: 'Sobre su reserva', booking: 'Su reserva' },
+  pl: { subject: 'W sprawie Państwa rezerwacji', booking: 'Państwa rezerwacja' },
+  cs: { subject: 'K vaší rezervaci', booking: 'Vaše rezervace' },
+  ko: { subject: '예약 관련 안내', booking: '예약 내용' }
 };
 function menuReply() {
   const ui = SpreadsheetApp.getUi();
@@ -1007,7 +1088,7 @@ function menuReply() {
   const get = n => v[C[n] - 1];
   const b = {
     name: get('Név'), email: String(get('Email') || '').trim(), time: fmtTime_(get('Időpont')), guests: get('Létszám'),
-    dateObj: new Date(get('Dátum')), lang: String(get('Nyelv')).toLowerCase() === 'en' ? 'en' : 'hu'
+    dateObj: new Date(get('Dátum')), lang: langOf_(get('Nyelv'))
   };
   if (!b.email) { ui.alert('Ebben a sorban nincs e-mail cím.\n这一行没有邮箱。'); return; }
 
@@ -1022,7 +1103,7 @@ function menuReply() {
   if (req) ctx.push(`Kérés · 备注: „${req}”`);
   if (threadId) ctx.push(`Levél · 客人邮件: ${String(cell.getValue()).replace(/^✉\s*/, '')}`);
   const p = ui.prompt('✉ Válasz a vendégnek · 回复客人',
-    ctx.join('\n') + `\n\nÍrja be a választ (${b.lang === 'en' ? 'angolul' : 'magyarul'}) · 写回复（${b.lang === 'en' ? '英文' : '匈牙利文'}）：\n` +
+    ctx.join('\n') + `\n\nÍrja be a választ (${b.lang === 'hu' ? 'magyarul' : 'angolul'}) · 写回复（${b.lang === 'hu' ? '匈牙利文' : '英文'}）：\n` +
     'A megszólítást, a foglalás adatait és az aláírást a levél automatikusan tartalmazza. · 称呼、订单信息和落款会自动加上。', ui.ButtonSet.OK_CANCEL);
   if (p.getSelectedButton() !== ui.Button.OK) return;
   const text = p.getResponseText().trim();

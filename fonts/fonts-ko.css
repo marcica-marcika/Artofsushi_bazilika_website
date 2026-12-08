@@ -1,0 +1,9 @@
+/* 한국어 oldal: Noto Serif KR + Noto Sans KR, csak az oldalon használt szótagokkal (Google Fonts, SIL Open Font License).
+   Csak a /ko/ oldalak töltik be. Új koreai szövegnél a build figyelmeztet, ha hiányzó szótag van (scripts/ko-chars.txt). */
+@font-face{font-family:'Noto Serif KR';font-style:normal;font-weight:300 500;font-display:swap;src:url(NotoSerifKR-subset.woff2) format('woff2')}
+@font-face{font-family:'Noto Sans KR';font-style:normal;font-weight:300 500;font-display:swap;src:url(NotoSansKR-subset.woff2) format('woff2')}
+html[lang="ko"]{--f-display:"Cormorant Garamond","Noto Serif KR",serif;--f-body:"Manrope","Noto Sans KR",system-ui,sans-serif}
+html[lang="ko"] body{word-break:keep-all;line-break:strict}
+html[lang="ko"] .kicker,html[lang="ko"] .nav__book,html[lang="ko"] .nav__menu-text,html[lang="ko"] .nav__status{letter-spacing:.14em}
+html[lang="ko"] .h2{letter-spacing:-.02em;line-height:1.12}
+html[lang="ko"] em{font-style:normal}
