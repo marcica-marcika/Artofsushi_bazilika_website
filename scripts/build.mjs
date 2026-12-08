@@ -13,10 +13,11 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import crypto from 'node:crypto';
+import { LANGS, loadDicts, calcPairs, putSwitcher, headLinks, translatePage, dec, sitemap, redirects } from './i18n-build.mjs';
 
 const ROOT = path.resolve(path.dirname(new URL(import.meta.url).pathname), '..');
 const OUT = path.join(ROOT, 'dist');
-const SKIP = new Set(['dist', 'node_modules', 'scripts', 'content', 'apps-script', 'README.md', 'DEPLOY.md', 'download-images.ps1', 'package.json', 'package-lock.json', 'wrangler.jsonc', 'wrangler.toml']);
+const SKIP = new Set(['dist', 'i18n', 'node_modules', 'scripts', 'content', 'apps-script', 'README.md', 'DEPLOY.md', 'download-images.ps1', 'package.json', 'package-lock.json', 'wrangler.jsonc', 'wrangler.toml']);
 const PAGES = ['index.html', 'bazilika.html'];
 
 /* ---------- tartalom ---------- */
@@ -41,6 +42,9 @@ for (const x of [...(C.menu.categories || []), ...(C.menu.chef || []), ...(C.gal
   if (!/\.(jpe?g|png|webp)$/i.test(p)) fail(`Csak JPG / PNG / WebP kép lehet: ${p}`);
   if (!fs.existsSync(path.join(ROOT, p))) fail(`A kép nem található: ${p}`);
 }
+const koOk = new Set(fs.readFileSync(path.join(ROOT, 'scripts', 'ko-chars.txt'), 'utf8').trim());
+const koNew = [...new Set([...fs.readFileSync(path.join(ROOT, 'i18n', 'ko.json'), 'utf8')].filter(ch => /[\uac00-\ud7a3]/.test(ch) && !koOk.has(ch)))];
+if (koNew.length) console.warn(`Figyelem: ezek a koreai szótagok nincsenek a betűtípusban (fonts/NotoS*KR-subset.woff2), tartalék betűvel jelennek meg: ${koNew.join('')}`);
 if (jpNew.length) console.warn(`Figyelem: ezek a japán írásjegyek nincsenek a betűtípusban, tartalék betűvel jelennek meg: ${jpNew.join('')}`);
 
 const t = (hu, en) => ({ hu, en });
@@ -200,6 +204,7 @@ const runtime = {
   open: info.open, close: info.close, phone: info.phone,
   notice: C.notice.show ? { from: C.notice.from || '', to: C.notice.to || '' } : null
 };
+const BASE = {};
 for (const p of PAGES) {
   let html = fs.readFileSync(path.join(ROOT, p), 'utf8');
   html = render(html, C, 0);
@@ -212,14 +217,62 @@ for (const p of PAGES) {
   html = html.replace(/"email":\s*"[^"]*"/, `"email": "${String(info.email).trim()}"`);
   html = html.replace(/"opens":\s*"[^"]*","closes":\s*"[^"]*"/, `"opens": "${info.open}","closes": "${info.close === '00:00' ? '23:59' : info.close}"`);
   html = html.replace(/"sameAs":\s*\[[^\]]*\]/, `"sameAs": ${JSON.stringify([info.facebook, info.instagram, info.tiktok].filter(Boolean)).replace(/,/g, ',')}`);
-  fs.writeFileSync(path.join(OUT, p), html);
+  BASE[p] = html;
 }
 fs.writeFileSync(path.join(OUT, 'js', 'content-i18n.js'),
-  `/* automatikusan készül (scripts/build.mjs) – ne szerkessze */\nwindow.AOS_TEXT_EXTRA = ${JSON.stringify(EXTRA, null, 1)};\nwindow.AOS_RUNTIME = ${JSON.stringify(runtime)};\n`);
+  `/* automatikusan készül (scripts/build.mjs) – ne szerkessze */\nwindow.AOS_RUNTIME = ${JSON.stringify(runtime)};\n`);
+
+/* ---------- nyelvek: magyar a gyökérben, a többi /xx/ alatt, előre lefordítva ---------- */
+const D = loadDicts(ROOT);
+const nk = s => norm(dec(s));
+const mapOf = o => Object.fromEntries(Object.entries(o || {}).map(([k, v]) => [nk(k), v]));
+const EXTRA_N = mapOf(EXTRA);
+const EN = { t: mapOf(D.en.t), attr: mapOf(D.en.attr) };
+const enCalc = calcPairs(C, D.en, k => EXTRA_N[nk(k)]);
+const report = {};
+const lookupFor = code => {
+  const own = { t: mapOf(D[code].t), attr: mapOf(D[code].attr) };
+  const calc = calcPairs(C, D[code], k => own.t[nk(k)]);
+  const miss = report[code] = report[code] || new Set();
+  return (kind, k) => {
+    if (kind === 'gallery') return own.t['Galéria kép {n}'] || EN.t['Galéria kép {n}'] || 'Gallery image {n}';
+    if (code === 'en') {
+      const v = (kind === 'attr' && EN.attr[k]) || EXTRA_N[k] || EN.t[k] || enCalc[k];
+      if (v == null) miss.add(k);
+      return v ?? null;
+    }
+    const v = (kind === 'attr' && own.attr[k]) || own.t[k] || calc[k];
+    if (v != null) return v;
+    const f = (kind === 'attr' && EN.attr[k]) || EXTRA_N[k] || EN.t[k] || enCalc[k];
+    miss.add(k);
+    return f ?? null;
+  };
+};
+for (const p of PAGES) {
+  fs.writeFileSync(path.join(OUT, p), headLinks(putSwitcher(BASE[p], 'hu', p), 'hu', p));
+  for (const L of LANGS.filter(l => l.code !== 'hu')) {
+    let html = putSwitcher(translatePage(BASE[p], L.code, p, lookupFor(L.code)), L.code, p);
+    html = headLinks(html, L.code, p);
+    // a nyelv futásidejű szövegei (űrlap, felugró ablak) az i18n.js előtt
+    html = html.replace(/(<script src="\/js\/i18n\.js)/, `<script src="/js/lang/${L.code}.js?v=1"></script>\n  $1`);
+    if (L.code === 'ko') html = html.replace(/(<link rel="stylesheet" href="\/fonts\/fonts\.css[^"]*">)/, `$1\n  <link rel="stylesheet" href="/fonts/fonts-ko.css?v=1">`);
+    fs.mkdirSync(path.join(OUT, L.code), { recursive: true });
+    fs.writeFileSync(path.join(OUT, L.code, p), html);
+  }
+}
+fs.writeFileSync(path.join(OUT, 'sitemap.xml'), sitemap(new Date().toISOString().slice(0, 10)));
+fs.appendFileSync(path.join(OUT, '_redirects'), redirects());
+const IGNORE = /^(HU|EN|Art [Oo]f Sushi( Bazilika)?|Art of Sushi( Bazilika · Budapest| — Bazilika)|Tataki|Uramaki|Hosomaki|Poké|Udon|Teppanyaki|Sashimi|Sushi|Gunkan|Bazilika|Sas u\. 4.*|1051 Budapest|Liszt Ferenc tér.*|Wok|Nigiri|Dragon roll|All You Can Eat|Facebook|Instagram|TikTok|PDF|Signature · No\.|Ft|[ivx]+|[IVX]+|[\d ]+ Ft|Magyarország \+36|Weboldal|artofsushi\.hu|.*@.*)$/;
+for (const [code, set] of Object.entries(report)) {
+  const list = [...set].filter(k => !IGNORE.test(k));
+  if (process.env.I18N_DUMP) fs.writeFileSync(`/tmp/missing-${code}.json`, JSON.stringify(list, null, 1));
+  if (list.length) console.warn(`Figyelem [${code}]: ${list.length} szöveg fordítás nélkül, angolul jelenik meg:\n  - ` + list.slice(0, 40).join('\n  - '));
+}
 
 // gyorsítótár-törés: ?v= = a fájl tartalmának hash-e (minden HTML-ben a dist/-ben)
 const hashOf = f => crypto.createHash('sha256').update(fs.readFileSync(f)).digest('hex').slice(0, 10);
-for (const p of fs.readdirSync(OUT).filter(f => f.endsWith('.html'))) {
+const htmlFiles = [...fs.readdirSync(OUT).filter(f => f.endsWith('.html')), ...LANGS.filter(l => l.code !== 'hu').flatMap(l => PAGES.map(p => `${l.code}/${p}`))];
+for (const p of htmlFiles) {
   const file = path.join(OUT, p);
   const html = fs.readFileSync(file, 'utf8').replace(/((?:href|src)=")(\/?)([\w./-]+\.(?:css|js))\?v=[^"]*"/g, (m, a, slash, f) => {
     const abs = path.join(OUT, f);
@@ -227,4 +280,4 @@ for (const p of fs.readdirSync(OUT).filter(f => f.endsWith('.html'))) {
   });
   fs.writeFileSync(file, html);
 }
-console.log(`Kész: dist/ (${PAGES.length} oldal, ${Object.keys(EXTRA).length} angol szövegpár)`);
+console.log(`Kész: dist/ (${PAGES.length} oldal × ${LANGS.length} nyelv, ${Object.keys(EXTRA).length} angol szövegpár)`);

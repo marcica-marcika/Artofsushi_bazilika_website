@@ -98,6 +98,10 @@
   // nincs nyitó animáció és nincs végiggörgetés, azonnal a célszakasznál nyílik az oldal
   const deepHash = /^#[\w-]+$/.test(location.hash) && location.hash !== '#top' ? location.hash : '';
   const deepEl = deepHash ? document.getElementById(deepHash.slice(1)) : null;
+  // nyelvváltás után (a nyelvválasztóból jöttünk) sincs újra nyitó animáció
+  let switched = false;
+  try { switched = sessionStorage.getItem('aos-switch') === '1'; sessionStorage.removeItem('aos-switch'); } catch {}
+  const quick = !!deepEl || switched;
   const loader = $('.loader');
   const heroImg = $('.hero__frame img');
   const intro = { v: reduce ? 1 : 0, done: reduce };
@@ -113,7 +117,7 @@
   const fontsReady = document.fonts ? document.fonts.ready : Promise.resolve();
   const minWait = new Promise(r => setTimeout(r, 400));
   Promise.race([
-    Promise.all(deepEl ? [fontsReady, minWait] : [heroReady, fontsReady, minWait]),
+    Promise.all(quick ? [fontsReady, minWait] : [heroReady, fontsReady, minWait]),
     new Promise(r => setTimeout(r, 2000))
   ]).then(finishLoader);
 
@@ -139,12 +143,11 @@
   function finishLoader() {
     if (finished) return;
     finished = true;
-    if (deepEl) {
+    if (quick) {
       intro.v = 1; intro.done = true;
       root.classList.add('loaded', 'intro-in');
       body.classList.remove('is-locked');
-      jumpTo(deepEl);
-      holdAt(deepEl);
+      if (deepEl) { jumpTo(deepEl); holdAt(deepEl); }
       setTimeout(() => loader.classList.add('done'), 1500);
       return;
     }
@@ -807,8 +810,9 @@ Nyelv: ${T('langName')}`;
 
   /* ----- Étlap PDF: a látogató választott nyelve szerinti fájl ----- */
   const setMenuPdf = () => {
-    const en = (window.AOS_I18N && window.AOS_I18N.lang) === 'en';
-    document.querySelectorAll('[data-pdf-hu]').forEach(a => { a.href = en ? a.dataset.pdfEn : a.dataset.pdfHu; });
+    // magyarul a magyar, minden más nyelven az angol étlap
+    const hu = (window.AOS_I18N ? window.AOS_I18N.lang : document.documentElement.lang) === 'hu';
+    document.querySelectorAll('[data-pdf-hu]').forEach(a => { a.href = hu ? a.dataset.pdfHu : a.dataset.pdfEn; });
   };
   setMenuPdf();
 
