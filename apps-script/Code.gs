@@ -458,16 +458,59 @@ function parseDayInput_(txt, today) {
   if (m) return `${today.slice(0, 4)}-${('0' + m[1]).slice(-2)}-${('0' + m[2]).slice(-2)}`;
   return '';
 }
-function israeliStats_(rows, day) {
+/* ---------- „Archív 历史”: az elmúlt napok foglalásai, személyes adat NÉLKÜL ----------
+   Név, e-mail, teljes telefonszám, kérés nem kerül át (az adatkezelési tájékoztató szerint a foglalás napja után töröljük);
+   csak dátum, időpont, létszám, állapot, a telefonszám országhívója és a nyelv marad — statisztikához. */
+const ARCHIVE = 'Archív 历史';
+const ARCH_COLS = ['Dátum 日期', 'Időpont 时间', 'Létszám 人数', 'Állapot 状态', 'Előhívó 区号', 'Nyelv 语言'];
+function phonePrefix_(phone) {
+  const k = ilPhoneKind_(phone);
+  if (k === 'il') return '+972';
+  if (k === 'old05') return '05 (régi · 旧)';
+  const raw = String(phone || '').replace(/^'/, '').trim().replace(/^00\s*/, '+');
+  const m = raw.match(/^\+\d{1,4}(?=\s)/);   // az előhívó-választó „+36 30 …” formában ment
+  return m ? m[0] : '';
+}
+function archiveSheet_() {
+  const ss = SpreadsheetApp.getActive();
+  let a = ss.getSheetByName(ARCHIVE);
+  if (!a) {
+    a = ss.insertSheet(ARCHIVE, ss.getSheets().length);
+    a.getRange(1, 1, 1, ARCH_COLS.length).setValues([ARCH_COLS]);
+    styleHeader_(a.getRange(1, 1, 1, ARCH_COLS.length));
+    a.setFrozenRows(1);
+    a.getRange('A:A').setNumberFormat('yyyy-mm-dd');
+    a.getRange('E:E').setNumberFormat('@');
+  }
+  return a;
+}
+function archive_(rows) {
+  if (!rows.length) return;
+  const out = rows.map(v => [v[C['Dátum'] - 1], fmtTime_(v[C['Időpont'] - 1]), v[C['Létszám'] - 1],
+    v[C['Állapot'] - 1], phonePrefix_(v[C['Telefon'] - 1]), v[C['Nyelv'] - 1]]);
+  const a = archiveSheet_();
+  a.getRange(a.getLastRow() + 1, 1, out.length, ARCH_COLS.length).setValues(out);
+}
+// egységes sorok a statisztikához: a fő lapról és az archívumból
+function statRows_() {
+  const sh = sheet_(), n = sh.getLastRow() - 1, list = [];
+  if (n > 0) sh.getRange(2, 1, n, COLS.length).getValues().forEach(v => list.push({
+    date: v[C['Dátum'] - 1], status: v[C['Állapot'] - 1], guests: v[C['Létszám'] - 1], kind: ilPhoneKind_(v[C['Telefon'] - 1]) }));
+  const a = SpreadsheetApp.getActive().getSheetByName(ARCHIVE);
+  if (a && a.getLastRow() > 1) a.getRange(2, 1, a.getLastRow() - 1, ARCH_COLS.length).getValues().forEach(v => {
+    const p = String(v[4] || '');
+    list.push({ date: v[0], status: v[3], guests: v[2], kind: p === '+972' ? 'il' : /^05/.test(p) ? 'old05' : '' });
+  });
+  return list;
+}
+function israeliStats_(list, day) {
   const r = { tables: 0, guests: 0, il: { t: 0, g: 0 }, old05: { t: 0, g: 0 } };
-  rows.forEach(v => {
-    const d = v[C['Dátum'] - 1];
-    const ymd = d instanceof Date ? ymd_(d) : parseDayInput_(String(d || ''), day);
-    if (ymd !== day || v[C['Állapot'] - 1] === STATUS.NO) return;
-    const g = parseInt(v[C['Létszám'] - 1], 10) || 0;
+  list.forEach(b => {
+    const ymd = b.date instanceof Date ? ymd_(b.date) : parseDayInput_(String(b.date || ''), day);
+    if (ymd !== day || b.status === STATUS.NO) return;
+    const g = parseInt(b.guests, 10) || 0;
     r.tables++; r.guests += g;
-    const k = ilPhoneKind_(v[C['Telefon'] - 1]);
-    if (k) { r[k].t++; r[k].g += g; }
+    if (b.kind) { r[b.kind].t++; r[b.kind].g += g; }
   });
   return r;
 }
@@ -479,10 +522,7 @@ function menuIsraeli() {
   if (ask.getSelectedButton() !== ui.Button.OK) return;
   const day = parseDayInput_(ask.getResponseText(), today);
   if (!day) { ui.alert('Nem értem a dátumot · 日期格式不对（例：2026-12-24 或 12.24）'); return; }
-  const sh = sheet_();
-  const n = sh.getLastRow() - 1;
-  const rows = n > 0 ? sh.getRange(2, 1, n, COLS.length).getValues() : [];
-  const s = israeliStats_(rows, day);
+  const s = israeliStats_(statRows_(), day);
   const [y, mo, d] = day.split('-').map(Number);
   const w = new Date(y, mo - 1, d).getDay();
   const zh = ['周日', '周一', '周二', '周三', '周四', '周五', '周六'][w];
@@ -927,18 +967,18 @@ function reorderCols_(sh) {
 }
 
 /* =========================================================
-   5. Minden éjjel (0:10): elmúlt napok foglalásainak törlése, 7 napi lap
+   5. Minden éjjel (0:10): elmúlt napok foglalásai → névtelenül az „Archív 历史” lapra, majd törlés; 7 napi lap
    ========================================================= */
 function daily() {
   const sh = sheet_();
   const last = sh.getLastRow();
   const t0 = today_();
   if (last > 1) {
-    const dates = sh.getRange(2, C['Dátum'], last - 1, 1).getValues();
-    for (let i = dates.length - 1; i >= 0; i--) {
-      const d = dates[i][0];
-      if (d instanceof Date && d < t0) sh.deleteRow(i + 2);
-    }
+    const all = sh.getRange(2, 1, last - 1, COLS.length).getValues();
+    const old = [];
+    all.forEach((v, i) => { const d = v[C['Dátum'] - 1]; if (d instanceof Date && d < t0) old.push(i); });
+    archive_(old.map(i => all[i]));   // névtelen statisztika az „Archív 历史” lapra, mielőtt törlődik
+    for (let k = old.length - 1; k >= 0; k--) sh.deleteRow(old[k] + 2);
     drawDayLines_(sh);
   }
   // automatikusan törölt régi foglalások mentése („Törölt”): a foglalás napja után ugyanúgy törlődik, mint a fő lapon
