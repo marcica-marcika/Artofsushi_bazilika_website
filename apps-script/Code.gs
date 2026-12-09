@@ -435,6 +435,70 @@ function menuQuota() {
     SpreadsheetApp.getUi().ButtonSet.OK);
 }
 
+/* ---------- 🇮🇱 Izraeli vendégek: egy nap foglalásai izraeli telefonszámmal ----------
+   Csak a telefonszám országkódja számít (+972 / 00972 / 972…), plusz a régi, előhívó-választó előtti
+   foglalások 05-tel kezdődő, 10 jegyű helyi mobilszámai (külön sorban; ilyen formátum pl. az Emirátusokban is van).
+   Az elutasított foglalások nem számítanak, a „Nem jelent meg” igen. A „+36 5x…” (rossz előhívó) nem számít. */
+function ilPhoneKind_(phone) {
+  const raw = String(phone || '').replace(/^'/, '').trim();
+  const digits = raw.replace(/\D/g, '');
+  if (!digits) return '';
+  if (/^\+/.test(raw)) return /^972/.test(digits) ? 'il' : '';
+  if (/^00972/.test(digits)) return 'il';
+  if (/^972\d{8,9}$/.test(digits)) return 'il';
+  if (/^05\d{8}$/.test(digits)) return 'old05';
+  return '';
+}
+function parseDayInput_(txt, today) {
+  const t = String(txt || '').trim();
+  if (!t) return today;
+  let m = t.match(/^(\d{4})\s*[-./]\s*(\d{1,2})\s*[-./]\s*(\d{1,2})\.?$/);
+  if (m) return `${m[1]}-${('0' + m[2]).slice(-2)}-${('0' + m[3]).slice(-2)}`;
+  m = t.match(/^(\d{1,2})\s*[-./]\s*(\d{1,2})\.?$/);   // csak hónap.nap → idei év
+  if (m) return `${today.slice(0, 4)}-${('0' + m[1]).slice(-2)}-${('0' + m[2]).slice(-2)}`;
+  return '';
+}
+function israeliStats_(rows, day) {
+  const r = { tables: 0, guests: 0, il: { t: 0, g: 0 }, old05: { t: 0, g: 0 } };
+  rows.forEach(v => {
+    const d = v[C['Dátum'] - 1];
+    const ymd = d instanceof Date ? ymd_(d) : parseDayInput_(String(d || ''), day);
+    if (ymd !== day || v[C['Állapot'] - 1] === STATUS.NO) return;
+    const g = parseInt(v[C['Létszám'] - 1], 10) || 0;
+    r.tables++; r.guests += g;
+    const k = ilPhoneKind_(v[C['Telefon'] - 1]);
+    if (k) { r[k].t++; r[k].g += g; }
+  });
+  return r;
+}
+function menuIsraeli() {
+  const ui = SpreadsheetApp.getUi();
+  const today = ymd_(new Date());
+  const title = '🇮🇱 Izraeli vendégek · 以色列客人统计';
+  const ask = ui.prompt(title, `Melyik nap? Üresen hagyva: ma (${today}).\n哪一天？直接按确定 = 今天。格式 2026-12-24 或 12.24`, ui.ButtonSet.OK_CANCEL);
+  if (ask.getSelectedButton() !== ui.Button.OK) return;
+  const day = parseDayInput_(ask.getResponseText(), today);
+  if (!day) { ui.alert('Nem értem a dátumot · 日期格式不对（例：2026-12-24 或 12.24）'); return; }
+  const sh = sheet_();
+  const n = sh.getLastRow() - 1;
+  const rows = n > 0 ? sh.getRange(2, 1, n, COLS.length).getValues() : [];
+  const s = israeliStats_(rows, day);
+  const [y, mo, d] = day.split('-').map(Number);
+  const w = new Date(y, mo - 1, d).getDay();
+  const zh = ['周日', '周一', '周二', '周三', '周四', '周五', '周六'][w];
+  const t = s.il.t + s.old05.t, g = s.il.g + s.old05.g;
+  const pct = s.guests ? Math.round(g / s.guests * 100) : 0;
+  const msg = s.tables
+    ? `${day.replace(/-/g, '.')}. ${DAYS.hu[w]} · ${zh}\n\n` +
+      `Asztal · 桌数: ${t} / ${s.tables}\n` +
+      `Vendég · 人数: ${g} / ${s.guests} fő (${pct}%)\n\n` +
+      `  +972: ${s.il.t} asztal · 桌, ${s.il.g} fő · 人\n` +
+      `  05… régi, előhívó nélkül · 旧订单无区号: ${s.old05.t} asztal · 桌, ${s.old05.g} fő · 人\n\n` +
+      `Elutasított nélkül · 不含已拒绝`
+    : `${day.replace(/-/g, '.')}. ${DAYS.hu[w]} · ${zh}\n\nNincs foglalás erre a napra · 这天没有订单`;
+  ui.alert(title, msg, ui.ButtonSet.OK);
+}
+
 /* ---------- Függő levelek: keret nélkül visszaigazolt / elutasított foglalások ----------
    Az állapot átáll, a „Levél” oszlopban „⏳ Levél függőben”, és a 10 perces ellenőrzés kiküldi, amint van keret. */
 const PEND = 'pend_', PEND_MARK = '⏳', PEND_TEXT = '⏳ Levél függőben · 邮件待补发', PEND_BG = '#f9d6d5';
@@ -501,6 +565,8 @@ function onOpen() {
     .addSeparator()
     .addItem('📊 Levélkeret · 邮件额度', 'menuQuota')
     .addItem('⏳ Függő levelek küldése · 补发待发邮件', 'menuFlushPending')
+    .addSeparator()
+    .addItem('🇮🇱 Izraeli vendégek · 以色列客人统计', 'menuIsraeli')
     .addSeparator()
     .addItem('Ismétlődő foglalások törlése · 删除重复订单', 'removeDuplicates')
     .addItem('Beállítás / frissítés · 设置/更新', 'setup')
