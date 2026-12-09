@@ -13,6 +13,7 @@
     failLimit: p => `Z této e-mailové adresy nebo telefonního čísla jste dnes už odeslali několik rezervací. Pro další rezervaci nám zavolejte: ${p}.`,
     failCaptcha: p => `Bezpečnostní kontrola se nezdařila. Načtěte prosím stránku znovu a odešlete formulář ještě jednou – nebo volejte: ${p}.`,
     failInvalid: p => `Zkontrolujte prosím údaje (e-mail, telefon, datum – nejvýše 180 dní dopředu). Pokud je vše v pořádku, volejte: ${p}.`,
+    failPast: 'Tento čas už uplynul. Vyberte prosím pozdější čas.',
     sending: 'Odesílá se…',
     langName: 'cseh',
     kitchen: 'Upozornění: kuchyně zavírá ve 23:00, do té doby přijímáme poslední objednávky.',

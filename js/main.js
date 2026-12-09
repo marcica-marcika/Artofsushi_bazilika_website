@@ -607,19 +607,27 @@
   const guestsOut = $('#f-guests');
   const msg = $('.form-msg', form);
   const pad = n => String(n).padStart(2, '0');
-  const today = new Date();
+  // a mai nap és a pontos idő mindig budapesti idő szerint (nem a vendég eszközének időzónája)
+  const budNow = () => {
+    const p = {};
+    new Intl.DateTimeFormat('en-GB', { timeZone: CONFIG.TZ, year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' })
+      .formatToParts(new Date()).forEach(x => { p[x.type] = x.value; });
+    return { ymd: `${p.year}-${p.month}-${p.day}`, hm: `${p.hour}:${p.minute}` };
+  };
+  const ymdOf = d => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+  const addDays = (ymd, n) => { const [y, m, d] = ymd.split('-').map(Number); return ymdOf(new Date(y, m - 1, d + n)); };
   const syncDate = () => date.parentElement.classList.toggle('is-empty', !date.value);
   ['input', 'change', 'blur'].forEach(e => date.addEventListener(e, syncDate));
   syncDate();
-  date.min = `${today.getFullYear()}-${pad(today.getMonth() + 1)}-${pad(today.getDate())}`;
-  const far = new Date(today); far.setDate(far.getDate() + 180); // a szerver is legfeljebb 180 napot fogad el
-  date.max = `${far.getFullYear()}-${pad(far.getMonth() + 1)}-${pad(far.getDate())}`;
+  date.max = addDays(budNow().ymd, 180); // a szerver is legfeljebb 180 napot fogad el
   const formShown = Date.now(); // robotszűrés: 3 mp-en belül beküldött űrlapot a szerver eldob
   // időpontok egész óránként, nyitástól zárás előtt 2 óráig (nincs :30) – kivéve:
   //  • péntek, szombat, vasárnap: 15:00-ig óránként, utána kétóránként:
   //    csak 16:00, 18:00, 20:00 és 22:00 (17, 19, 21 nincs; sávot nem írunk ki)
   //  • 22:00 választásakor figyelmeztetés: a konyha 23:00-kor zár (minden nap, kivéve febr. 14.)
   //  • minden év február 14.: csak 12:00, 14:00, 16:00, 18:00, 20:00, 22:00 (nincs figyelmeztetés)
+  //  • minden év december 24.: csak 16:00, 18:00, 20:00, 22:00
+  //  • mai nap: a már elmúlt (vagy épp most kezdődő) időpontok szürkék, nem választhatók (budapesti idő)
   const WEEKEND_DAYS = [5, 6, 0];
   const KITCHEN_LATE = ['22:00'];
   const hm = x => `${pad(Math.floor(x) % 24)}:00`;
@@ -630,6 +638,8 @@
     if (!m) return { list: hours(first, last), kitchen: true };
     if (m[2] === '02' && m[3] === '14')
       return { list: [12, 14, 16, 18, 20, 22].map(h => [hm(h), hm(h)]) };
+    if (m[2] === '12' && m[3] === '24')
+      return { list: [16, 18, 20, 22].map(h => [hm(h), hm(h)]), kitchen: true };
     const dow = new Date(+m[1], m[2] - 1, +m[3]).getDay();
     if (WEEKEND_DAYS.includes(dow))
       return { list: [...hours(first, 15), ...[16, 18, 20, 22].map(h => [hm(h), hm(h)])], kitchen: true };
@@ -643,19 +653,36 @@
     timeNote.hidden = !on;
     timeNote.textContent = on ? T('kitchen') : '';
   };
+  const isPast = (ymd, t) => { const n = budNow(); return ymd < n.ymd || (ymd === n.ymd && t <= n.hm); };
+  // ma már nincs szabad időpont (pl. 22:00 után): a naptárban is csak holnaptól lehet választani
+  const syncMin = () => {
+    const n = budNow(), left = timesFor(n.ymd).list.some(([v]) => !isPast(n.ymd, v));
+    date.min = left ? n.ymd : addDays(n.ymd, 1);
+    if (date.value && date.value < date.min) { date.value = ''; syncDate(); }
+  };
   const fillTimes = () => {
+    syncMin();
     const prev = time.value, t = timesFor(date.value);
     kitchenDay = !!t.kitchen;
     time.length = 0;
-    t.list.forEach(([v, label]) => time.add(new Option(label, v)));
-    const vals = t.list.map(o => o[0]);
-    time.value = vals.includes(prev) ? prev : ['19:00', '18:00'].find(x => vals.includes(x)) || vals[vals.length - 1];
+    const ok = [];
+    t.list.forEach(([v, label]) => {
+      const o = new Option(label, v);
+      if (date.value && isPast(date.value, v)) o.disabled = true; else ok.push(v);
+      time.add(o);
+    });
+    time.value = ok.includes(prev) ? prev : ['19:00', '18:00'].find(x => ok.includes(x)) || ok[ok.length - 1] || '';
     syncNote();
   };
   time.addEventListener('change', syncNote);
   document.addEventListener('aos:lang', syncNote);
   fillTimes();
   ['input', 'change'].forEach(e => date.addEventListener(e, fillTimes));
+  // ha az oldal sokáig nyitva marad: percenként (és visszatéréskor) frissül, mi múlt már el
+  let lastHm = budNow().hm;
+  const tick = () => { const n = budNow().hm; if (n !== lastHm && !sending) { lastHm = n; fillTimes(); } };
+  setInterval(tick, 20000);
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) tick(); });
   const timeLabel = () => (time.selectedOptions[0] || {}).text || time.value;
   let guests = 2;
   $$('.guests button', form).forEach(b => b.addEventListener('click', () => {
@@ -694,6 +721,11 @@
       if (!valid) ok = false;
     });
     if (!ok) { msg.classList.add('err'); msg.textContent = T('formErr'); return; }
+    if (isPast(date.value, time.value)) {   // közben elmúlt az időpont
+      fillTimes();
+      time.closest('.field')?.classList.add('invalid');
+      msg.classList.add('err'); msg.textContent = T('failPast'); return;
+    }
     const data = Object.fromEntries(new FormData(form));
     if (window.AOS_TEL) data.phone = AOS_TEL.full();   // „+36 30 123 4567”: a táblázatba a teljes szám kerül
     data.guests = guests;
@@ -742,8 +774,9 @@ Nyelv: ${T('langName')}`;
     } catch (err) {
       msg.classList.add('err');
       // a szerver megmondja, miért nem fogadta el: a vendég (és mi tesztelésnél) lássa az okát
-      const why = { limit: 'failLimit', captcha: 'failCaptcha', invalid: 'failInvalid' }[err && err.message];
+      const why = { limit: 'failLimit', captcha: 'failCaptcha', invalid: 'failInvalid', past: 'failPast' }[err && err.message];
       msg.textContent = T(why || 'fail', CONFIG.PHONE) + (why ? '' : ` (${String(err && err.message || 'net').slice(0, 20)})`);
+      if (why === 'failPast') { fillTimes(); time.closest('.field')?.classList.add('invalid'); }
       if (window.turnstile) try { turnstile.reset(); } catch {} // a Turnstile-jegy egyszer használható: újrapróbáláshoz új kell
     } finally {
       sending = false;

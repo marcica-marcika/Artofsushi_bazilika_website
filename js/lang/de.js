@@ -11,6 +11,7 @@
   failLimit: p => `Sie haben heute bereits mehrere Reservierungen von dieser E-Mail-Adresse oder Telefonnummer gesendet. Für eine weitere Reservierung rufen Sie uns bitte an: ${p}.`,
   failCaptcha: p => `Die Sicherheitsprüfung ist fehlgeschlagen. Bitte laden Sie die Seite neu und senden Sie das Formular erneut – oder rufen Sie uns an: ${p}.`,
   failInvalid: p => `Bitte prüfen Sie Ihre Angaben (E-Mail, Telefonnummer, Datum – höchstens 180 Tage im Voraus). Wenn alles stimmt, rufen Sie uns an: ${p}.`,
+  failPast: 'Diese Uhrzeit ist bereits vorbei. Bitte wählen Sie eine spätere Uhrzeit.',
   sending: 'Wird gesendet…',
   langName: 'német',
   kitchen: 'Bitte beachten Sie: Unsere Küche schließt um 23:00 Uhr, bis dahin nehmen wir die letzten Bestellungen an.',

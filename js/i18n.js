@@ -24,6 +24,7 @@
     failLimit: p => `Ma már több foglalást küldött erről az e-mail címről vagy telefonszámról. További foglaláshoz kérjük, hívjon minket: ${p}.`,
     failCaptcha: p => `A biztonsági ellenőrzés nem sikerült. Kérjük, töltse újra az oldalt, és küldje el ismét – vagy hívjon: ${p}.`,
     failInvalid: p => `Kérjük, ellenőrizze az adatokat (e-mail, telefonszám, dátum – legfeljebb 180 nappal előre). Ha minden helyes, hívjon: ${p}.`,
+    failPast: 'Ez az időpont már elmúlt. Kérjük, válasszon egy későbbi időpontot.',
     sending: 'Küldés folyamatban…',
     langName: 'magyar',
     kitchen: 'Figyelem: a konyha 23:00-kor zár, az utolsó rendelést addig tudjuk felvenni.',

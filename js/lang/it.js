@@ -11,6 +11,7 @@
   failLimit: p => `Oggi hai già inviato diverse prenotazioni da questo indirizzo e-mail o numero di telefono. Per un’altra prenotazione chiamaci al ${p}.`,
   failCaptcha: p => `Il controllo di sicurezza non è riuscito. Ricarica la pagina e invia di nuovo – oppure chiama il ${p}.`,
   failInvalid: p => `Controlla i dati (e-mail, telefono, data – al massimo 180 giorni in anticipo). Se è tutto corretto, chiama il ${p}.`,
+  failPast: 'Questo orario è già passato. Scegli un orario successivo.',
   sending: 'Invio in corso…',
   langName: 'olasz',
   kitchen: 'Attenzione: la cucina chiude alle 23:00, fino ad allora accettiamo le ultime ordinazioni.',

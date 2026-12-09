@@ -11,6 +11,7 @@
   failLimit: p => `Hoy ya ha enviado varias reservas desde este correo o número de teléfono. Para otra reserva, llámenos al ${p}.`,
   failCaptcha: p => `La comprobación de seguridad no se ha superado. Vuelva a cargar la página y envíela de nuevo, o llame al ${p}.`,
   failInvalid: p => `Revise sus datos (correo, teléfono, fecha: como máximo 180 días de antelación). Si todo es correcto, llame al ${p}.`,
+  failPast: 'Esta hora ya ha pasado. Elija una hora posterior.',
   sending: 'Enviando…',
   langName: 'spanyol',
   kitchen: 'Tenga en cuenta que la cocina cierra a las 23:00; hasta esa hora aceptamos los últimos pedidos.',

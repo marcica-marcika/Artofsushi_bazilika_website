@@ -11,6 +11,7 @@
   failLimit: p => `You have already sent several bookings from this email address or phone number today. For another booking please call us on ${p}.`,
   failCaptcha: p => `The security check did not succeed. Please reload the page and send it again – or call us on ${p}.`,
   failInvalid: p => `Please check your details (email, phone number, date – at most 180 days ahead). If everything is correct, please call ${p}.`,
+  failPast: 'This time has already passed. Please choose a later time.',
   sending: 'Sending…',
   langName: 'angol',
   kitchen: 'Please note: our kitchen closes at 23:00, last orders are taken until then.',

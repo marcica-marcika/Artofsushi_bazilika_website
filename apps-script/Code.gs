@@ -88,6 +88,10 @@ function doPost(e) {
 
     const b = clean_(d);
     if (!b) return json_({ ok: false, error: 'invalid' });
+    // mai napra már elmúlt (vagy épp most kezdődő) időpont nem foglalható — budapesti idő szerint
+    const nowB = new Date();
+    if (b.date === Utilities.formatDate(nowB, 'Europe/Budapest', 'yyyy-MM-dd') &&
+        b.time <= Utilities.formatDate(nowB, 'Europe/Budapest', 'HH:mm')) return json_({ ok: false, error: 'past' });
 
     const lock = LockService.getScriptLock();
     lock.waitLock(20000);

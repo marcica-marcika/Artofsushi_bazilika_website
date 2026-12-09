@@ -13,6 +13,7 @@
     failLimit: p => `Dziś wysłano już kilka rezerwacji z tego adresu e-mail lub numeru telefonu. W sprawie kolejnej rezerwacji prosimy dzwonić: ${p}.`,
     failCaptcha: p => `Weryfikacja bezpieczeństwa nie powiodła się. Prosimy odświeżyć stronę i wysłać ponownie – lub zadzwonić: ${p}.`,
     failInvalid: p => `Prosimy sprawdzić dane (e-mail, telefon, data – maksymalnie 180 dni naprzód). Jeśli wszystko się zgadza, prosimy dzwonić: ${p}.`,
+    failPast: 'Ta godzina już minęła. Prosimy wybrać późniejszą godzinę.',
     sending: 'Wysyłanie…',
     langName: 'lengyel',
     kitchen: 'Uwaga: kuchnia jest czynna do 23:00, do tej pory przyjmujemy ostatnie zamówienia.',
