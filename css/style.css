@@ -361,6 +361,7 @@ html:not(.js) .clip img{clip-path:none;transform:none}
 .field__note{margin:10px 0 0;font-size:12.5px;line-height:1.5;color:var(--gold);letter-spacing:.01em}
 .field__note[hidden]{display:none}
 .field select option{background:var(--bg-2);color:var(--text)}
+.field select option:disabled{color:rgba(237,230,217,.28)}
 .field textarea{resize:vertical;min-height:70px}
 .field input:focus,.field select:focus,.field textarea:focus{border-color:var(--gold)}
 .field label{position:absolute;left:0;top:26px;font-size:15px;color:var(--muted);pointer-events:none;transition:all .4s var(--ease)}

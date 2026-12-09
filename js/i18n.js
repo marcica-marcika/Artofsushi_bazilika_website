@@ -24,13 +24,14 @@
     failLimit: p => `Ma már több foglalást küldött erről az e-mail címről vagy telefonszámról. További foglaláshoz kérjük, hívjon minket: ${p}.`,
     failCaptcha: p => `A biztonsági ellenőrzés nem sikerült. Kérjük, töltse újra az oldalt, és küldje el ismét – vagy hívjon: ${p}.`,
     failInvalid: p => `Kérjük, ellenőrizze az adatokat (e-mail, telefonszám, dátum – legfeljebb 180 nappal előre). Ha minden helyes, hívjon: ${p}.`,
+    failPast: 'Ez az időpont már elmúlt. Kérjük, válasszon egy későbbi időpontot.',
     sending: 'Küldés folyamatban…',
     langName: 'magyar',
     kitchen: 'Figyelem: a konyha 23:00-kor zár, az utolsó rendelést addig tudjuk felvenni.',
     bk: {
       eyebrow: 'Foglalási kérés elküldve', thanks: n => `Köszönjük, ${n}!`,
       guests: 'Létszám', g: n => `${n} fő`, name: 'Név', phone: 'Telefon', email: 'E-mail', note: 'Egyéb kérés', addr: 'Cím', id: 'Azonosító',
-      info: p => `Hamarosan e-mailben visszaigazoljuk a foglalást – addig ez még csak kérés. Ha valami változik, hívjon minket: ${p}.`,
+      info: p => `Kérését megkaptuk. Amint visszaigazoltuk, e-mailt küldünk – addig ez még csak kérés. Ha valami változik, hívjon minket: ${p}.`,
       ok: 'Rendben', close: 'Bezárás', locale: 'hu-HU'
     }
   });

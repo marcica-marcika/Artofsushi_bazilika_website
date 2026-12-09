@@ -11,13 +11,14 @@
   failLimit: p => `You have already sent several bookings from this email address or phone number today. For another booking please call us on ${p}.`,
   failCaptcha: p => `The security check did not succeed. Please reload the page and send it again – or call us on ${p}.`,
   failInvalid: p => `Please check your details (email, phone number, date – at most 180 days ahead). If everything is correct, please call ${p}.`,
+  failPast: 'This time has already passed. Please choose a later time.',
   sending: 'Sending…',
   langName: 'angol',
   kitchen: 'Please note: our kitchen closes at 23:00, last orders are taken until then.',
   bk: {
     eyebrow: 'Booking request sent', thanks: n => `Thank you, ${n}!`,
     guests: 'Guests', g: n => `${n} ${n == 1 ? 'guest' : 'guests'}`, name: 'Name', phone: 'Phone', email: 'Email', note: 'Requests', addr: 'Address', id: 'Reference',
-    info: p => `We will confirm your booking by email shortly – until then it is a request. If anything changes, please call us on ${p}.`,
+    info: p => `We have received your request. We will email you as soon as it is confirmed – until then it is a request. If anything changes, please call us on ${p}.`,
     ok: 'OK', close: 'Close', locale: 'en-GB'
   }
 });
