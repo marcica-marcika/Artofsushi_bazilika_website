@@ -31,7 +31,7 @@
     bk: {
       eyebrow: 'Foglalási kérés elküldve', thanks: n => `Köszönjük, ${n}!`,
       guests: 'Létszám', g: n => `${n} fő`, name: 'Név', phone: 'Telefon', email: 'E-mail', note: 'Egyéb kérés', addr: 'Cím', id: 'Azonosító',
-      info: p => `Hamarosan e-mailben visszaigazoljuk a foglalást – addig ez még csak kérés. Ha valami változik, hívjon minket: ${p}.`,
+      info: p => `Kérését megkaptuk. Amint visszaigazoltuk, e-mailt küldünk – addig ez még csak kérés. Ha valami változik, hívjon minket: ${p}.`,
       ok: 'Rendben', close: 'Bezárás', locale: 'hu-HU'
     }
   });

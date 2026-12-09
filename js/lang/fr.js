@@ -18,7 +18,7 @@
   bk: {
     eyebrow: 'Demande de réservation envoyée', thanks: n => `Merci, ${n} !`,
     guests: 'Couverts', g: n => `${n} ${n == 1 ? 'personne' : 'personnes'}`, name: 'Nom', phone: 'Téléphone', email: 'E-mail', note: 'Demandes', addr: 'Adresse', id: 'Référence',
-    info: p => `Nous vous confirmerons la réservation par e-mail très prochainement – d’ici là, il s’agit d’une demande. En cas de changement, appelez-nous au ${p}.`,
+    info: p => `Nous avons bien reçu votre demande. Nous vous enverrons un e-mail dès qu’elle sera confirmée – d’ici là, il s’agit d’une demande. En cas de changement, appelez-nous au ${p}.`,
     ok: 'D’accord', close: 'Fermer', locale: 'fr-FR'
   }
 });

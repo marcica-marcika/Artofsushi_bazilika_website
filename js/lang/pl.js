@@ -20,7 +20,7 @@
     bk: {
       eyebrow: 'Prośba o rezerwację wysłana', thanks: n => `Dziękujemy, ${n}!`,
       guests: 'Liczba osób', g: n => `${n} ${os(n)}`, name: 'Imię i nazwisko', phone: 'Telefon', email: 'E-mail', note: 'Życzenia', addr: 'Adres', id: 'Numer',
-      info: p => `Wkrótce potwierdzimy rezerwację e-mailem – do tego czasu jest to prośba. W razie zmian prosimy dzwonić: ${p}.`,
+      info: p => `Otrzymaliśmy Twoją prośbę. Gdy ją potwierdzimy, wyślemy e-mail – do tego czasu jest to prośba. W razie zmian prosimy dzwonić: ${p}.`,
       ok: 'OK', close: 'Zamknij', locale: 'pl-PL'
     }
   };

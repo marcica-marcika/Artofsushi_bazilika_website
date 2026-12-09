@@ -20,7 +20,7 @@
     bk: {
       eyebrow: 'Žádost o rezervaci odeslána', thanks: n => `Děkujeme, ${n}!`,
       guests: 'Počet osob', g: n => `${n} ${os(n)}`, name: 'Jméno', phone: 'Telefon', email: 'E-mail', note: 'Přání', addr: 'Adresa', id: 'Číslo',
-      info: p => `Rezervaci vám brzy potvrdíme e-mailem – do té doby jde o žádost. Pokud se něco změní, zavolejte nám: ${p}.`,
+      info: p => `Vaši žádost jsme obdrželi. Jakmile ji potvrdíme, pošleme vám e-mail – do té doby jde o žádost. Pokud se něco změní, zavolejte nám: ${p}.`,
       ok: 'OK', close: 'Zavřít', locale: 'cs-CZ'
     }
   };

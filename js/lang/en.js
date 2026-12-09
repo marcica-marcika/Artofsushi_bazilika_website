@@ -18,7 +18,7 @@
   bk: {
     eyebrow: 'Booking request sent', thanks: n => `Thank you, ${n}!`,
     guests: 'Guests', g: n => `${n} ${n == 1 ? 'guest' : 'guests'}`, name: 'Name', phone: 'Phone', email: 'Email', note: 'Requests', addr: 'Address', id: 'Reference',
-    info: p => `We will confirm your booking by email shortly – until then it is a request. If anything changes, please call us on ${p}.`,
+    info: p => `We have received your request. We will email you as soon as it is confirmed – until then it is a request. If anything changes, please call us on ${p}.`,
     ok: 'OK', close: 'Close', locale: 'en-GB'
   }
 });
