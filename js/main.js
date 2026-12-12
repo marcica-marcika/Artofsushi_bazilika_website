@@ -626,7 +626,7 @@
   //    csak 16:00, 18:00, 20:00 és 22:00 (17, 19, 21 nincs; sávot nem írunk ki)
   //  • 22:00 választásakor figyelmeztetés: a konyha 23:00-kor zár (minden nap, kivéve febr. 14.)
   //  • minden év február 14.: csak 12:00, 14:00, 16:00, 18:00, 20:00, 22:00 (nincs figyelmeztetés)
-  //  • minden év december 31.: csak 18:00, 20:00, 22:00
+  //  • december 31. (szilveszter) is úgy, mint a hétvége
   //  • magyar munkaszüneti napok (minden évben): mint a hétvége – 15:00-ig óránként, utána 16, 18, 20, 22
   //    jan. 1., márc. 15., nagypéntek, húsvét vasárnap és hétfő, máj. 1., pünkösd vasárnap és hétfő,
   //    aug. 20., okt. 23., nov. 1., dec. 24., 25., 26. (a húsvét/pünkösd évente számolva)
@@ -635,7 +635,7 @@
   const KITCHEN_LATE = ['22:00'];
   const hm = x => `${pad(Math.floor(x) % 24)}:00`;
   const hours = (from, to) => { const o = []; for (let x = from; x <= to; x++) o.push([hm(x), hm(x)]); return o; };
-  const FIXED_HOLIDAYS = ['01-01', '03-15', '05-01', '08-20', '10-23', '11-01', '12-24', '12-25', '12-26'];
+  const FIXED_HOLIDAYS = ['01-01', '03-15', '05-01', '08-20', '10-23', '11-01', '12-24', '12-25', '12-26', '12-31'];   // 12-31: nem munkaszüneti nap, de Marcell kérésére ugyanígy
   const easter = y => {   // húsvét vasárnap (Gergely-naptár, anonim algoritmus)
     const a = y % 19, b = Math.floor(y / 100), c = y % 100, d = Math.floor(b / 4), e = b % 4;
     const f = Math.floor((b + 8) / 25), g = Math.floor((b - f + 1) / 3), h = (19 * a + b - d - g + 15) % 30;
@@ -654,8 +654,6 @@
     if (!m) return { list: hours(first, last), kitchen: true };
     if (m[2] === '02' && m[3] === '14')
       return { list: [12, 14, 16, 18, 20, 22].map(h => [hm(h), hm(h)]) };
-    if (m[2] === '12' && m[3] === '31')   // szilveszter: csak 18:00, 20:00, 22:00
-      return { list: [18, 20, 22].map(h => [hm(h), hm(h)]), kitchen: true };
     const dow = new Date(+m[1], m[2] - 1, +m[3]).getDay();
     if (WEEKEND_DAYS.includes(dow) || isHoliday(+m[1], +m[2], +m[3]))
       return { list: [...hours(first, 15), ...[16, 18, 20, 22].map(h => [hm(h), hm(h)])], kitchen: true };
