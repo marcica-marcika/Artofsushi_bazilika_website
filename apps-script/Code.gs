@@ -1402,8 +1402,8 @@ function checkMail() {
       const stamp = Utilities.formatDate(new Date(h.date), 'Europe/Budapest', 'MM.dd HH:mm');
       // ugyanaz a levél már ki van írva: nem nyúlunk hozzá (és nem olvassuk újra a levél szövegét)
       const head = `✉ Új levél · 新邮件 ${stamp}`;
-      if (nowLink === link && nowText.indexOf(head) === 0 && curNotes[i][0]) return;
-      wantNotes[i][0] = `${stamp} · ${addr_(h.msg.getFrom())}\n${h.msg.getSubject() || ''}\n\n${mailText_(h.msg, MAIL.FULL, '\n')}`;
+      if (nowLink === link && nowText.indexOf(head) === 0 && curNotes[i][0].indexOf(NOTE_PAD) === 0) return;
+      wantNotes[i][0] = `${NOTE_PAD}${stamp} · ${addr_(h.msg.getFrom())}\n${h.msg.getSubject() || ''}\n\n${mailText_(h.msg, MAIL.FULL, '\n')}`;
       if (nowLink === link && nowText.indexOf(head) === 0) return;
       const text = `${head} · ${snippet_(h.msg)}`;
       // kattintható, de ne legyen kék aláhúzott (olvashatóbb); a háttérszínt a feltételes formázás adja
@@ -1444,6 +1444,8 @@ function mailText_(m, max, sep) {
   if (s.length > max) s = s.slice(0, max - 1) + '…';
   return s;
 }
+// a ✉ cella kijelölésekor a Táblázatok saját Gmail-link sávja a megjegyzés tetejét takarja: néhány üres sor, hogy csak üres részt takarjon · 开头空几行，避免被链接条挡住
+const NOTE_PAD = ' \n \n \n \n';
 function snippet_(m) { return mailText_(m, MAIL.SNIPPET, ' '); }
 
 // a már törölt foglalások „kezelve” jelzéseit eltakarítjuk (különben gyűlnének)
