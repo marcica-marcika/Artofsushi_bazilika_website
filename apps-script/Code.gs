@@ -1141,7 +1141,8 @@ const MAIL = {
   EVERY_MIN: 10,       // milyen gyakran nézze (perc)
   DAYS: 30,            // az elmúlt ennyi nap leveleit nézi
   MAX_THREADS: 150,    // egyszerre legfeljebb ennyi levelezést (a Gmail napi keretének kímélése)
-  SNIPPET: 40          // ennyi karakter a levél elejéből a cellában
+  SNIPPET: 40,         // ennyi karakter a levél elejéből a cellában
+  FULL: 2000           // a cella felugró megjegyzésében (fölé víve / rákattintva) ennyi látszik a levélből · 鼠标移上去显示全文
 };
 const MAIL_BG = '#dbe9fb', NOTE_BG = '#fde7c3';
 const MAIL_DONE = 'mailok_';   // Script property: <kulcs> → eddig az időpontig (ms) kezelve
@@ -1376,27 +1377,33 @@ function checkMail() {
     // csak a változott cellákat írjuk át
     const col = sh.getRange(2, C['Levél'], rows.length, 1);
     const cur = col.getRichTextValues();
+    // a „Levél” cella felugró megjegyzése: a teljes kérés (📝) vagy a teljes levél (✉) · 格子弹出全文
+    const curNotes = col.getNotes(), wantNotes = curNotes.map(n => [n[0]]);
     let count = 0;
     rows.forEach((r, i) => {
       const h = hit[i];
       const now = cur[i][0], nowText = now ? now.getText() : '', nowLink = now ? now.getLinkUrl() : null;
       if (all[pendKey_(r[C['Azonosító'] - 1], r[C['Email'] - 1])]) {   // a visszaigazoló / elutasító levél még nem ment ki
         if (nowText !== PEND_TEXT || nowLink) col.getCell(i + 1, 1).setValue(PEND_TEXT);
+        wantNotes[i][0] = '';
         return;
       }
       if (!h && notes[i] != null) {                  // nincs új levél, de a kérés még válaszra vár
         count++;
         const text = noteFlag_(notes[i]);
         if (nowText !== text || nowLink) col.getCell(i + 1, 1).setValue(text);
+        wantNotes[i][0] = String(notes[i]).trim();
         return;
       }
-      if (!h) { if (nowText) col.getCell(i + 1, 1).clearContent(); return; }
+      if (!h) { if (nowText) col.getCell(i + 1, 1).clearContent(); wantNotes[i][0] = ''; return; }
       count++;
       // authuser: ha a böngészőben több Google-fiók van (vagy még nincs belépve), a bolt fiókjába visz / bejelentkezést kér
       const link = `https://mail.google.com/mail/?authuser=${encodeURIComponent(me)}#all/${h.threadId}`;
       const stamp = Utilities.formatDate(new Date(h.date), 'Europe/Budapest', 'MM.dd HH:mm');
       // ugyanaz a levél már ki van írva: nem nyúlunk hozzá (és nem olvassuk újra a levél szövegét)
       const head = `✉ Új levél · 新邮件 ${stamp}`;
+      if (nowLink === link && nowText.indexOf(head) === 0 && curNotes[i][0]) return;
+      wantNotes[i][0] = `${stamp} · ${addr_(h.msg.getFrom())}\n${h.msg.getSubject() || ''}\n\n${mailText_(h.msg, MAIL.FULL, '\n')}`;
       if (nowLink === link && nowText.indexOf(head) === 0) return;
       const text = `${head} · ${snippet_(h.msg)}`;
       // kattintható, de ne legyen kék aláhúzott (olvashatóbb); a háttérszínt a feltételes formázás adja
@@ -1404,6 +1411,7 @@ function checkMail() {
       col.getCell(i + 1, 1).setRichTextValue(SpreadsheetApp.newRichTextValue().setText(text).setLinkUrl(link).setTextStyle(plain).build());
     });
 
+    if (wantNotes.some((w, i) => w[0] !== curNotes[i][0])) col.setNotes(wantNotes);   // egy hívás, csak ha változott
     syncNoteBoxes_(sh, rows);
     pruneMailDone_(props, all, keys);
     return count;
@@ -1417,7 +1425,8 @@ function addr_(from) {
 }
 
 // a levél eleje, az idézett előzmények nélkül
-function snippet_(m) {
+// a vendég saját szövege a levélből (az idézett korábbi levél nélkül), legfeljebb max karakter
+function mailText_(m, max, sep) {
   const lines = String(m.getPlainBody() || '').split(/\r?\n/);
   const out = [];
   for (const l of lines) {
@@ -1428,13 +1437,14 @@ function snippet_(m) {
         /<[^<>\s]+@[^<>\s]+>/.test(t) ||
         /(wrote|írta|写道|schrieb|a écrit|escribió|scrisse|napisał|napsal)\s*[:：]?\s*$/i.test(t) ||
         /^(On|Am|Le|El|Il) .*\d{4}/.test(t)) break;
-    if (t) out.push(t);
-    if (out.join(' ').length > MAIL.SNIPPET) break;
+    if (t || (sep === '\n' && out.length && out[out.length - 1])) out.push(t);
+    if (out.join(' ').length > max) break;
   }
-  let s = out.join(' ').replace(/\s+/g, ' ') || String(m.getSubject() || '');
-  if (s.length > MAIL.SNIPPET) s = s.slice(0, MAIL.SNIPPET - 1) + '…';
+  let s = out.join(sep).replace(sep === '\n' ? /\n{3,}/g : /\s+/g, sep === '\n' ? '\n\n' : ' ').trim() || String(m.getSubject() || '');
+  if (s.length > max) s = s.slice(0, max - 1) + '…';
   return s;
 }
+function snippet_(m) { return mailText_(m, MAIL.SNIPPET, ' '); }
 
 // a már törölt foglalások „kezelve” jelzéseit eltakarítjuk (különben gyűlnének)
 function pruneMailDone_(props, all, keys) {
