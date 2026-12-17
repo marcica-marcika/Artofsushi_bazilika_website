@@ -1145,6 +1145,8 @@ const MAIL = {
   FULL: 2000           // a cella felugró megjegyzésében (fölé víve / rákattintva) ennyi látszik a levélből · 鼠标移上去显示全文
 };
 const MAIL_BG = '#dbe9fb', NOTE_BG = '#fde7c3';
+// a levél-megjegyzés elején üres sorok: a cellára kattintva a Táblázatok link-buborékja ezt takarja ki, nem a szöveget · 开头空几行，链接气泡挡住的是空白
+const NOTE_PAD = ' \n \n \n \n';
 const MAIL_DONE = 'mailok_';   // Script property: <kulcs> → eddig az időpontig (ms) kezelve
 
 function menuCheckMail() {
@@ -1402,8 +1404,12 @@ function checkMail() {
       const stamp = Utilities.formatDate(new Date(h.date), 'Europe/Budapest', 'MM.dd HH:mm');
       // ugyanaz a levél már ki van írva: nem nyúlunk hozzá (és nem olvassuk újra a levél szövegét)
       const head = `✉ Új levél · 新邮件 ${stamp}`;
-      if (nowLink === link && nowText.indexOf(head) === 0 && curNotes[i][0]) return;
-      wantNotes[i][0] = `${stamp} · ${addr_(h.msg.getFrom())}\n${h.msg.getSubject() || ''}\n\n${mailText_(h.msg, MAIL.FULL, '\n')}`;
+      if (nowLink === link && nowText.indexOf(head) === 0 && curNotes[i][0]) {
+        // régi megjegyzés üres sorok nélkül: csak elé tesszük őket, a levelet nem olvassuk újra
+        if (curNotes[i][0].indexOf(NOTE_PAD) !== 0) wantNotes[i][0] = NOTE_PAD + curNotes[i][0].replace(/^[ \n]+/, '');
+        return;
+      }
+      wantNotes[i][0] = NOTE_PAD + `${stamp} · ${addr_(h.msg.getFrom())}\n${h.msg.getSubject() || ''}\n\n${mailText_(h.msg, MAIL.FULL, '\n')}`;
       if (nowLink === link && nowText.indexOf(head) === 0) return;
       const text = `${head} · ${snippet_(h.msg)}`;
       // kattintható, de ne legyen kék aláhúzott (olvashatóbb); a háttérszínt a feltételes formázás adja
