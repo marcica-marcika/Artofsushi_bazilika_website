@@ -19,6 +19,7 @@
     eyebrow: 'Booking request sent', thanks: n => `Thank you, ${n}!`,
     guests: 'Guests', g: n => `${n} ${n == 1 ? 'guest' : 'guests'}`, name: 'Name', phone: 'Phone', email: 'Email', note: 'Requests', addr: 'Address', id: 'Reference',
     info: p => `We have received your request. We will email you as soon as it is confirmed – until then it is a request. If anything changes, please call us on ${p}.`,
+    lateK: 'Important', late: ['Please arrive on time. If you are ', 'more than 15 minutes late', ', we cannot hold your table.'],
     ok: 'OK', close: 'Close', locale: 'en-GB'
   }
 });

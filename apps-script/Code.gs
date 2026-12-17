@@ -31,7 +31,7 @@ const CFG = {
   MIN_FILL_MS: 3000,       // ennél gyorsabban kitöltött űrlap = robot
   SLOT_DAYS: [5, 6],       // 2026-11-27-ig péntek, szombat: este kétórás sávok
   SLOTS: { '17:00': '17:00–19:00', '19:00': '19:00–21:00' },
-  WEEKEND_FROM: '2026-11-28',  // ettől péntek, szombat, vasárnap este: 16:00, 18:00, 20:00, 22:00 (csak kezdési idő)
+  WEEKEND_FROM: '2026-11-28',  // ettől péntek, szombat, vasárnap este: 16:00, 18:00, 20:00, 22:00 (csak kezdési idő); 2026-12-17 óta a weboldalon minden nap így
   WEEKEND_DAYS: [5, 6, 0],
   WEEKEND_SLOTS: {},       // 2026-11-28: Marcell kérésére sávot nem írunk ki, csak a kezdési időt
   VALENTINE_SLOTS: {},     // febr. 14.: 12, 14, 16, 18, 20, 22 – csak kezdési idő, sáv nélkül
@@ -276,8 +276,8 @@ const TPL = {
   }
 };
 const LBL = {
-  hu: { hello: n => `Kedves ${n}!`, date: 'Dátum', time: 'Időpont', guests: 'Létszám', g: n => `${n} fő`, note: 'Egyéb kérés', reply: 'Kérésével kapcsolatban', addr: 'Cím', bye: 'Üdvözlettel' },
-  en: { hello: n => `Dear ${n},`, date: 'Date', time: 'Time', guests: 'Guests', g: n => `${n}`, note: 'Requests', reply: 'About your request', addr: 'Address', bye: 'Kind regards' }
+  hu: { hello: n => `Kedves ${n}!`, date: 'Dátum', time: 'Időpont', guests: 'Létszám', g: n => `${n} fő`, note: 'Egyéb kérés', reply: 'Kérésével kapcsolatban', addr: 'Cím', bye: 'Üdvözlettel', late: 'Kérjük, érkezzen pontosan. 15 percnél nagyobb késés esetén az asztalt nem tudjuk tovább tartani.' },
+  en: { hello: n => `Dear ${n},`, date: 'Date', time: 'Time', guests: 'Guests', g: n => `${n}`, note: 'Requests', reply: 'About your request', addr: 'Address', bye: 'Kind regards', late: 'Please arrive on time. If you are more than 15 minutes late, we cannot hold your table.' }
 };
 
 // további nyelvek (a weboldal nyelve szerint) · 其他语言的邮件模板
@@ -318,13 +318,13 @@ Object.assign(TPL.cancel, {
   ko: { subject: '이전 예약이 취소되었습니다', lead: b => `같은 날 새로운 시간(${b.newTime})으로 예약이 확정되어, 아래의 이전 예약은 취소되었습니다. 새 예약은 그대로 유지됩니다.`, foot: '두 예약이 모두 필요하시면 이 메일에 회신하시거나 전화 주세요:' }
 });
 Object.assign(LBL, {
-  de: { hello: n => `Guten Tag, ${n},`, date: 'Datum', time: 'Uhrzeit', guests: 'Personen', g: n => `${n}`, note: 'Wünsche', reply: 'Zu Ihrer Anfrage', addr: 'Adresse', bye: 'Mit freundlichen Grüßen' },
-  fr: { hello: n => `Bonjour ${n},`, date: 'Date', time: 'Heure', guests: 'Couverts', g: n => `${n}`, note: 'Demandes', reply: 'Concernant votre demande', addr: 'Adresse', bye: 'Bien cordialement' },
-  it: { hello: n => `Gentile ${n},`, date: 'Data', time: 'Orario', guests: 'Persone', g: n => `${n}`, note: 'Richieste', reply: 'In merito alla tua richiesta', addr: 'Indirizzo', bye: 'Cordiali saluti' },
-  es: { hello: n => `Estimado/a ${n}:`, date: 'Fecha', time: 'Hora', guests: 'Personas', g: n => `${n}`, note: 'Peticiones', reply: 'Sobre su petición', addr: 'Dirección', bye: 'Un cordial saludo' },
-  pl: { hello: n => `Dzień dobry, ${n},`, date: 'Data', time: 'Godzina', guests: 'Liczba osób', g: n => `${n}`, note: 'Życzenia', reply: 'W sprawie Państwa prośby', addr: 'Adres', bye: 'Z wyrazami szacunku' },
-  cs: { hello: n => `Dobrý den, ${n},`, date: 'Datum', time: 'Čas', guests: 'Počet osob', g: n => `${n}`, note: 'Přání', reply: 'K vašemu přání', addr: 'Adresa', bye: 'S pozdravem' },
-  ko: { hello: n => `${n}님, 안녕하세요.`, date: '날짜', time: '시간', guests: '인원', g: n => `${n}명`, note: '요청 사항', reply: '요청 사항에 대한 답변', addr: '주소', bye: '감사합니다' }
+  de: { hello: n => `Guten Tag, ${n},`, date: 'Datum', time: 'Uhrzeit', guests: 'Personen', g: n => `${n}`, note: 'Wünsche', reply: 'Zu Ihrer Anfrage', addr: 'Adresse', bye: 'Mit freundlichen Grüßen', late: 'Bitte kommen Sie pünktlich. Bei einer Verspätung von mehr als 15 Minuten können wir Ihren Tisch leider nicht freihalten.' },
+  fr: { hello: n => `Bonjour ${n},`, date: 'Date', time: 'Heure', guests: 'Couverts', g: n => `${n}`, note: 'Demandes', reply: 'Concernant votre demande', addr: 'Adresse', bye: 'Bien cordialement', late: 'Merci d’arriver à l’heure. Au-delà de 15 minutes de retard, nous ne pouvons plus garantir votre table.' },
+  it: { hello: n => `Gentile ${n},`, date: 'Data', time: 'Orario', guests: 'Persone', g: n => `${n}`, note: 'Richieste', reply: 'In merito alla tua richiesta', addr: 'Indirizzo', bye: 'Cordiali saluti', late: 'Ti preghiamo di arrivare puntuale. Con oltre 15 minuti di ritardo non possiamo più tenere il tavolo.' },
+  es: { hello: n => `Estimado/a ${n}:`, date: 'Fecha', time: 'Hora', guests: 'Personas', g: n => `${n}`, note: 'Peticiones', reply: 'Sobre su petición', addr: 'Dirección', bye: 'Un cordial saludo', late: 'Le rogamos que llegue puntual. Con más de 15 minutos de retraso no podemos mantener su mesa.' },
+  pl: { hello: n => `Dzień dobry, ${n},`, date: 'Data', time: 'Godzina', guests: 'Liczba osób', g: n => `${n}`, note: 'Życzenia', reply: 'W sprawie Państwa prośby', addr: 'Adres', bye: 'Z wyrazami szacunku', late: 'Prosimy o punktualne przybycie. W przypadku spóźnienia powyżej 15 minut nie możemy dłużej trzymać stolika.' },
+  cs: { hello: n => `Dobrý den, ${n},`, date: 'Datum', time: 'Čas', guests: 'Počet osob', g: n => `${n}`, note: 'Přání', reply: 'K vašemu přání', addr: 'Adresa', bye: 'S pozdravem', late: 'Prosíme, dorazte včas. Při zpoždění delším než 15 minut vám stůl nemůžeme dále držet.' },
+  ko: { hello: n => `${n}님, 안녕하세요.`, date: '날짜', time: '시간', guests: '인원', g: n => `${n}명`, note: '요청 사항', reply: '요청 사항에 대한 답변', addr: '주소', bye: '감사합니다', late: '시간을 꼭 지켜 주세요. 15분 이상 늦으시면 테이블을 보장해 드릴 수 없습니다.' }
 });
 
 function esc_(s) { return String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c])); }
@@ -337,7 +337,9 @@ function sendGuest_(kind, b, opts) {
   if (b.note && (kind === 'received' || b.reply) && !URL_RE.test(b.note)) rows.push([l.note, b.note]);
   // a személyzet válasza a vendég kérésére (visszaigazoláskor / elutasításkor írják be)
   const reply = String(b.reply || '').trim();
-  const plain = [l.hello(b.name), '', t.lead, ...rows.map(r => `${r[0]}: ${r[1]}`), ...(reply ? ['', `${l.reply}: ${reply}`] : []), '', `${t.foot} ${CFG.PHONE}`, '', l.bye, CFG.RESTAURANT, CFG.SITE].join('\n');
+  // visszaigazoláskor: 15 percnél nagyobb késésnél nem tartjuk az asztalt · 确认邮件：迟到超过15分钟不保留桌子
+  const late = kind === 'confirm' ? l.late : '';
+  const plain = [l.hello(b.name), '', t.lead, ...rows.map(r => `${r[0]}: ${r[1]}`), ...(late ? ['', `⏱ ${late}`] : []), ...(reply ? ['', `${l.reply}: ${reply}`] : []), '', `${t.foot} ${CFG.PHONE}`, '', l.bye, CFG.RESTAURANT, CFG.SITE].join('\n');
   const html = `
   <div style="font-family:Georgia,serif;color:#1d1b18;max-width:560px;margin:0 auto;padding:24px">
     <div style="font-size:20px;letter-spacing:.08em;border-bottom:1px solid #c4a46c;padding-bottom:10px;margin-bottom:18px">ART OF SUSHI · BAZILIKA</div>
@@ -346,6 +348,7 @@ function sendGuest_(kind, b, opts) {
     <table style="font-family:Arial,sans-serif;font-size:14px;background:#faf8f4;border:1px solid #e8e2d6;border-radius:6px;padding:10px 14px;margin:12px 0">
       ${rows.map(r => `<tr><td style="color:#80786a;padding:3px 16px 3px 0">${esc_(r[0])}</td><td style="font-weight:bold">${esc_(r[1])}</td></tr>`).join('')}
     </table>
+    ${late ? `<p style="font-family:Arial,sans-serif;font-size:14px;line-height:1.5;background:#fbf5ea;border-left:3px solid #c4a46c;padding:10px 14px;margin:14px 0"><b>⏱ ${esc_(late)}</b></p>` : ''}
     ${reply ? `<p style="font-family:Arial,sans-serif;font-size:14px;border-left:2px solid #c4a46c;padding:4px 0 4px 12px"><b>${esc_(l.reply)}:</b><br>${esc_(reply).replace(/\n/g, '<br>')}</p>` : ''}
     <p style="font-family:Arial,sans-serif;font-size:14px">${esc_(t.foot)} <b>${CFG.PHONE}</b></p>
     <p style="font-family:Arial,sans-serif;font-size:14px">${esc_(l.bye)}<br>${CFG.RESTAURANT}</p>
@@ -1138,7 +1141,8 @@ const MAIL = {
   EVERY_MIN: 10,       // milyen gyakran nézze (perc)
   DAYS: 30,            // az elmúlt ennyi nap leveleit nézi
   MAX_THREADS: 150,    // egyszerre legfeljebb ennyi levelezést (a Gmail napi keretének kímélése)
-  SNIPPET: 40          // ennyi karakter a levél elejéből a cellában
+  SNIPPET: 40,         // ennyi karakter a levél elejéből a cellában
+  FULL: 2000           // a cella felugró megjegyzésében (fölé víve / rákattintva) ennyi látszik a levélből · 鼠标移上去显示全文
 };
 const MAIL_BG = '#dbe9fb', NOTE_BG = '#fde7c3';
 const MAIL_DONE = 'mailok_';   // Script property: <kulcs> → eddig az időpontig (ms) kezelve
@@ -1373,27 +1377,33 @@ function checkMail() {
     // csak a változott cellákat írjuk át
     const col = sh.getRange(2, C['Levél'], rows.length, 1);
     const cur = col.getRichTextValues();
+    // a „Levél” cella felugró megjegyzése: a teljes kérés (📝) vagy a teljes levél (✉) · 格子弹出全文
+    const curNotes = col.getNotes(), wantNotes = curNotes.map(n => [n[0]]);
     let count = 0;
     rows.forEach((r, i) => {
       const h = hit[i];
       const now = cur[i][0], nowText = now ? now.getText() : '', nowLink = now ? now.getLinkUrl() : null;
       if (all[pendKey_(r[C['Azonosító'] - 1], r[C['Email'] - 1])]) {   // a visszaigazoló / elutasító levél még nem ment ki
         if (nowText !== PEND_TEXT || nowLink) col.getCell(i + 1, 1).setValue(PEND_TEXT);
+        wantNotes[i][0] = '';
         return;
       }
       if (!h && notes[i] != null) {                  // nincs új levél, de a kérés még válaszra vár
         count++;
         const text = noteFlag_(notes[i]);
         if (nowText !== text || nowLink) col.getCell(i + 1, 1).setValue(text);
+        wantNotes[i][0] = String(notes[i]).trim();
         return;
       }
-      if (!h) { if (nowText) col.getCell(i + 1, 1).clearContent(); return; }
+      if (!h) { if (nowText) col.getCell(i + 1, 1).clearContent(); wantNotes[i][0] = ''; return; }
       count++;
       // authuser: ha a böngészőben több Google-fiók van (vagy még nincs belépve), a bolt fiókjába visz / bejelentkezést kér
       const link = `https://mail.google.com/mail/?authuser=${encodeURIComponent(me)}#all/${h.threadId}`;
       const stamp = Utilities.formatDate(new Date(h.date), 'Europe/Budapest', 'MM.dd HH:mm');
       // ugyanaz a levél már ki van írva: nem nyúlunk hozzá (és nem olvassuk újra a levél szövegét)
       const head = `✉ Új levél · 新邮件 ${stamp}`;
+      if (nowLink === link && nowText.indexOf(head) === 0 && curNotes[i][0]) return;
+      wantNotes[i][0] = `${stamp} · ${addr_(h.msg.getFrom())}\n${h.msg.getSubject() || ''}\n\n${mailText_(h.msg, MAIL.FULL, '\n')}`;
       if (nowLink === link && nowText.indexOf(head) === 0) return;
       const text = `${head} · ${snippet_(h.msg)}`;
       // kattintható, de ne legyen kék aláhúzott (olvashatóbb); a háttérszínt a feltételes formázás adja
@@ -1401,6 +1411,7 @@ function checkMail() {
       col.getCell(i + 1, 1).setRichTextValue(SpreadsheetApp.newRichTextValue().setText(text).setLinkUrl(link).setTextStyle(plain).build());
     });
 
+    if (wantNotes.some((w, i) => w[0] !== curNotes[i][0])) col.setNotes(wantNotes);   // egy hívás, csak ha változott
     syncNoteBoxes_(sh, rows);
     pruneMailDone_(props, all, keys);
     return count;
@@ -1414,7 +1425,8 @@ function addr_(from) {
 }
 
 // a levél eleje, az idézett előzmények nélkül
-function snippet_(m) {
+// a vendég saját szövege a levélből (az idézett korábbi levél nélkül), legfeljebb max karakter
+function mailText_(m, max, sep) {
   const lines = String(m.getPlainBody() || '').split(/\r?\n/);
   const out = [];
   for (const l of lines) {
@@ -1425,13 +1437,14 @@ function snippet_(m) {
         /<[^<>\s]+@[^<>\s]+>/.test(t) ||
         /(wrote|írta|写道|schrieb|a écrit|escribió|scrisse|napisał|napsal)\s*[:：]?\s*$/i.test(t) ||
         /^(On|Am|Le|El|Il) .*\d{4}/.test(t)) break;
-    if (t) out.push(t);
-    if (out.join(' ').length > MAIL.SNIPPET) break;
+    if (t || (sep === '\n' && out.length && out[out.length - 1])) out.push(t);
+    if (out.join(' ').length > max) break;
   }
-  let s = out.join(' ').replace(/\s+/g, ' ') || String(m.getSubject() || '');
-  if (s.length > MAIL.SNIPPET) s = s.slice(0, MAIL.SNIPPET - 1) + '…';
+  let s = out.join(sep).replace(sep === '\n' ? /\n{3,}/g : /\s+/g, sep === '\n' ? '\n\n' : ' ').trim() || String(m.getSubject() || '');
+  if (s.length > max) s = s.slice(0, max - 1) + '…';
   return s;
 }
+function snippet_(m) { return mailText_(m, MAIL.SNIPPET, ' '); }
 
 // a már törölt foglalások „kezelve” jelzéseit eltakarítjuk (különben gyűlnének)
 function pruneMailDone_(props, all, keys) {

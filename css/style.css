@@ -395,6 +395,9 @@ html:not(.js) .clip img{clip-path:none;transform:none}
 .check input{width:16px;height:16px;accent-color:var(--gold);flex:none;margin-top:3px}
 .check a{color:var(--text-2)}
 .booking__form .btn{grid-column:span 2;margin-top:10px;padding:1.5em}
+.form-late{grid-column:span 2;display:flex;gap:12px;align-items:flex-start;margin:0;padding:12px 14px;font-size:13px;line-height:1.55;color:var(--text-2,#c8c0b2);
+  border-left:2px solid var(--gold);background:rgba(196,164,108,.06)}
+.form-late svg{flex:none;width:18px;height:18px;margin-top:1px;color:var(--gold)}
 .form-msg{grid-column:span 2;margin:0;font-size:14px;min-height:1.4em}
 .form-msg.ok{color:var(--gold)}.form-msg.err{color:#d98a78}
 
@@ -587,7 +590,7 @@ html:not(.js) .clip img{clip-path:none;transform:none}
 .btn:disabled{opacity:.55;cursor:wait}
 
 /* ---------- Sikeres foglalás: felugró ablak ---------- */
-.booked{position:fixed;inset:0;z-index:260;display:grid;place-items:center;padding:20px;background:rgba(8,7,6,.82);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);
+.booked{position:fixed;inset:0;z-index:310;display:grid;place-items:center;padding:20px;background:rgba(8,7,6,.82);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);
   opacity:0;transition:opacity .5s var(--ease)}
 .booked.is-open{opacity:1}
 .booked__card{position:relative;width:min(520px,100%);max-height:calc(100vh - 40px);overflow:auto;background:var(--bg-2);border:1px solid var(--line);
@@ -602,6 +605,13 @@ html:not(.js) .clip img{clip-path:none;transform:none}
 .booked__when{display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 16px;margin:22px 0 6px;padding-bottom:20px;border-bottom:1px solid var(--line)}
 .booked__time{font:300 clamp(40px,7vw,56px)/1 var(--f-display);color:var(--gold);white-space:nowrap}
 .booked__day{font-size:14px;color:var(--text-2,#c8c0b2)}
+/* késési figyelmeztetés: 15 percnél többet nem tartjuk az asztalt */
+.booked__late{display:grid;grid-template-columns:auto 1fr;gap:4px 14px;align-items:start;margin:18px 0 8px;padding:16px 18px;
+  background:linear-gradient(90deg,rgba(196,164,108,.10),rgba(196,164,108,.03));border:1px solid rgba(196,164,108,.38);border-left:2px solid var(--gold)}
+.booked__late svg{grid-row:span 2;width:22px;height:22px;margin-top:2px;color:var(--gold)}
+.booked__late-k{font:600 10px/1.6 var(--f-body);letter-spacing:.3em;text-transform:uppercase;color:var(--gold)}
+.booked__late p{margin:0;font-size:14.5px;line-height:1.55;color:var(--text)}
+.booked__late b{font-weight:600;color:var(--gold)}
 .booked__rows{margin:0;display:grid;gap:0}
 .booked__rows div{display:grid;grid-template-columns:110px 1fr;gap:12px;padding:11px 0;border-bottom:1px solid var(--line-soft)}
 .booked__rows dt{font:500 10px/1.9 var(--f-body);letter-spacing:.24em;text-transform:uppercase;color:var(--muted,#8a8274)}
@@ -619,6 +629,8 @@ html:not(.js) .clip img{clip-path:none;transform:none}
   .booked__rows div{grid-template-columns:86px 1fr;gap:10px;padding:8px 0}
   .booked__rows dt{font-size:9px;letter-spacing:.18em}
   .booked__rows dd{font-size:14px}
+  .booked__late{margin:12px 0 6px;padding:13px 14px;gap:3px 12px}
+  .booked__late p{font-size:13.5px}
   .booked__info{margin:14px 0 16px;font-size:12px}
   .booked__ok{padding:14px}
 }

@@ -19,6 +19,7 @@
     eyebrow: 'Richiesta di prenotazione inviata', thanks: n => `Grazie, ${n}!`,
     guests: 'Persone', g: n => `${n} ${n == 1 ? 'persona' : 'persone'}`, name: 'Nome', phone: 'Telefono', email: 'E-mail', note: 'Richieste', addr: 'Indirizzo', id: 'Codice',
     info: p => `Abbiamo ricevuto la tua richiesta. Ti invieremo un’e-mail appena sarà confermata – fino ad allora è solo una richiesta. Se qualcosa cambia, chiamaci al ${p}.`,
+    lateK: 'Importante', late: ['Ti preghiamo di arrivare puntuale. Con ', 'oltre 15 minuti di ritardo', ' non possiamo più tenere il tavolo.'],
     ok: 'OK', close: 'Chiudi', locale: 'it-IT'
   }
 });

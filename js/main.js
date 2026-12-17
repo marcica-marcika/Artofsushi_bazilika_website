@@ -621,43 +621,20 @@
   syncDate();
   date.max = addDays(budNow().ymd, 180); // a szerver is legfeljebb 180 napot fogad el
   const formShown = Date.now(); // robotszűrés: 3 mp-en belül beküldött űrlapot a szerver eldob
-  // időpontok egész óránként, nyitástól zárás előtt 2 óráig (nincs :30) – kivéve:
-  //  • péntek, szombat, vasárnap: 15:00-ig óránként, utána kétóránként:
-  //    csak 16:00, 18:00, 20:00 és 22:00 (17, 19, 21 nincs; sávot nem írunk ki)
-  //  • 22:00 választásakor figyelmeztetés: a konyha 23:00-kor zár (minden nap, kivéve febr. 14.)
+  // időpontok (2026-12-17 óta minden nap, Marcell kérésére): 15:00-ig óránként, utána kétóránként:
+  //    12, 13, 14, 15, 16, 18, 20, 22 (17, 19, 21 nincs; sávot nem írunk ki) – kivéve:
   //  • minden év február 14.: csak 12:00, 14:00, 16:00, 18:00, 20:00, 22:00 (nincs figyelmeztetés)
-  //  • december 31. (szilveszter) is úgy, mint a hétvége
-  //  • magyar munkaszüneti napok (minden évben): mint a hétvége – 15:00-ig óránként, utána 16, 18, 20, 22
-  //    jan. 1., márc. 15., nagypéntek, húsvét vasárnap és hétfő, máj. 1., pünkösd vasárnap és hétfő,
-  //    aug. 20., okt. 23., nov. 1., dec. 24., 25., 26. (a húsvét/pünkösd évente számolva)
+  //  • 22:00 választásakor figyelmeztetés: a konyha 23:00-kor zár (minden nap, kivéve febr. 14.)
   //  • mai nap: a már elmúlt (vagy épp most kezdődő) időpontok szürkék, nem választhatók (budapesti idő)
-  const WEEKEND_DAYS = [5, 6, 0];
   const KITCHEN_LATE = ['22:00'];
   const hm = x => `${pad(Math.floor(x) % 24)}:00`;
   const hours = (from, to) => { const o = []; for (let x = from; x <= to; x++) o.push([hm(x), hm(x)]); return o; };
-  const FIXED_HOLIDAYS = ['01-01', '03-15', '05-01', '08-20', '10-23', '11-01', '12-24', '12-25', '12-26', '12-31'];   // 12-31: nem munkaszüneti nap, de Marcell kérésére ugyanígy
-  const easter = y => {   // húsvét vasárnap (Gergely-naptár, anonim algoritmus)
-    const a = y % 19, b = Math.floor(y / 100), c = y % 100, d = Math.floor(b / 4), e = b % 4;
-    const f = Math.floor((b + 8) / 25), g = Math.floor((b - f + 1) / 3), h = (19 * a + b - d - g + 15) % 30;
-    const i = Math.floor(c / 4), k = c % 4, l = (32 + 2 * e + 2 * i - h - k) % 7, m = Math.floor((a + 11 * h + 22 * l) / 451);
-    const mo = Math.floor((h + l - 7 * m + 114) / 31), da = ((h + l - 7 * m + 114) % 31) + 1;
-    return new Date(y, mo - 1, da);
-  };
-  const isHoliday = (y, mo, d) => {
-    if (FIXED_HOLIDAYS.includes(`${pad(mo)}-${pad(d)}`)) return true;
-    const e = easter(y), diff = Math.round((new Date(y, mo - 1, d) - e) / 864e5);
-    return [-2, 0, 1, 49, 50].includes(diff);   // nagypéntek, húsvét, húsvéthétfő, pünkösd, pünkösdhétfő
-  };
   const timesFor = v => {
-    const first = Math.ceil(CONFIG.OPEN_HOUR), last = Math.floor(CONFIG.CLOSE_HOUR - 2);
+    const first = Math.ceil(CONFIG.OPEN_HOUR);
     const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(v || '');
-    if (!m) return { list: hours(first, last), kitchen: true };
-    if (m[2] === '02' && m[3] === '14')
+    if (m && m[2] === '02' && m[3] === '14')
       return { list: [12, 14, 16, 18, 20, 22].map(h => [hm(h), hm(h)]) };
-    const dow = new Date(+m[1], m[2] - 1, +m[3]).getDay();
-    if (WEEKEND_DAYS.includes(dow) || isHoliday(+m[1], +m[2], +m[3]))
-      return { list: [...hours(first, 15), ...[16, 18, 20, 22].map(h => [hm(h), hm(h)])], kitchen: true };
-    return { list: hours(first, last), kitchen: true };
+    return { list: [...hours(first, 15), ...[16, 18, 20, 22].map(h => [hm(h), hm(h)])], kitchen: true };
   };
   const timeNote = $('#f-time-note');
   let kitchenDay = false;
@@ -822,6 +799,11 @@ Nyelv: ${T('langName')}`;
         <p class="booked__eyebrow">${esc(L.eyebrow)}</p>
         <h3 class="booked__title" id="booked-title">${esc(L.thanks(b.name))}</h3>
         <div class="booked__when"><span class="booked__time">${esc(b.time)}</span><span class="booked__day">${esc(day)}</span></div>
+        ${Array.isArray(L.late) ? `<div class="booked__late" role="note">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.2" aria-hidden="true"><circle cx="12" cy="13" r="8.5"/><path d="M12 8.5V13l3 2M9.5 2.5h5"/></svg>
+          <span class="booked__late-k">${esc(L.lateK)}</span>
+          <p>${esc(L.late[0])}<b>${esc(L.late[1])}</b>${esc(L.late[2])}</p>
+        </div>` : ''}
         <dl class="booked__rows">${rows.map(r => `<div><dt>${esc(r[0])}</dt><dd>${esc(r[1])}</dd></div>`).join('')}</dl>
         <p class="booked__info">${esc(L.info(CONFIG.PHONE))}</p>
         <button type="button" class="booked__ok">${esc(L.ok)}</button>
