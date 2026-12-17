@@ -822,6 +822,11 @@ Nyelv: ${T('langName')}`;
         <p class="booked__eyebrow">${esc(L.eyebrow)}</p>
         <h3 class="booked__title" id="booked-title">${esc(L.thanks(b.name))}</h3>
         <div class="booked__when"><span class="booked__time">${esc(b.time)}</span><span class="booked__day">${esc(day)}</span></div>
+        ${Array.isArray(L.late) ? `<div class="booked__late" role="note">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.2" aria-hidden="true"><circle cx="12" cy="13" r="8.5"/><path d="M12 8.5V13l3 2M9.5 2.5h5"/></svg>
+          <span class="booked__late-k">${esc(L.lateK)}</span>
+          <p>${esc(L.late[0])}<b>${esc(L.late[1])}</b>${esc(L.late[2])}</p>
+        </div>` : ''}
         <dl class="booked__rows">${rows.map(r => `<div><dt>${esc(r[0])}</dt><dd>${esc(r[1])}</dd></div>`).join('')}</dl>
         <p class="booked__info">${esc(L.info(CONFIG.PHONE))}</p>
         <button type="button" class="booked__ok">${esc(L.ok)}</button>

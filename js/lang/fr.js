@@ -19,6 +19,7 @@
     eyebrow: 'Demande de réservation envoyée', thanks: n => `Merci, ${n} !`,
     guests: 'Couverts', g: n => `${n} ${n == 1 ? 'personne' : 'personnes'}`, name: 'Nom', phone: 'Téléphone', email: 'E-mail', note: 'Demandes', addr: 'Adresse', id: 'Référence',
     info: p => `Nous avons bien reçu votre demande. Nous vous enverrons un e-mail dès qu’elle sera confirmée – d’ici là, il s’agit d’une demande. En cas de changement, appelez-nous au ${p}.`,
+    lateK: 'Important', late: ['Merci d’arriver à l’heure. Au-delà de ', '15 minutes de retard', ', nous ne pouvons plus garantir votre table.'],
     ok: 'D’accord', close: 'Fermer', locale: 'fr-FR'
   }
 });

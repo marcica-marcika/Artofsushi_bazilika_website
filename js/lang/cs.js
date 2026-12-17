@@ -21,6 +21,7 @@
       eyebrow: 'Žádost o rezervaci odeslána', thanks: n => `Děkujeme, ${n}!`,
       guests: 'Počet osob', g: n => `${n} ${os(n)}`, name: 'Jméno', phone: 'Telefon', email: 'E-mail', note: 'Přání', addr: 'Adresa', id: 'Číslo',
       info: p => `Vaši žádost jsme obdrželi. Jakmile ji potvrdíme, pošleme vám e-mail – do té doby jde o žádost. Pokud se něco změní, zavolejte nám: ${p}.`,
+      lateK: 'Důležité', late: ['Prosíme, dorazte včas. Při ', 'zpoždění delším než 15 minut', ' vám stůl nemůžeme dále držet.'],
       ok: 'OK', close: 'Zavřít', locale: 'cs-CZ'
     }
   };

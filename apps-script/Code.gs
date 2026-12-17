@@ -276,8 +276,8 @@ const TPL = {
   }
 };
 const LBL = {
-  hu: { hello: n => `Kedves ${n}!`, date: 'Dátum', time: 'Időpont', guests: 'Létszám', g: n => `${n} fő`, note: 'Egyéb kérés', reply: 'Kérésével kapcsolatban', addr: 'Cím', bye: 'Üdvözlettel' },
-  en: { hello: n => `Dear ${n},`, date: 'Date', time: 'Time', guests: 'Guests', g: n => `${n}`, note: 'Requests', reply: 'About your request', addr: 'Address', bye: 'Kind regards' }
+  hu: { hello: n => `Kedves ${n}!`, date: 'Dátum', time: 'Időpont', guests: 'Létszám', g: n => `${n} fő`, note: 'Egyéb kérés', reply: 'Kérésével kapcsolatban', addr: 'Cím', bye: 'Üdvözlettel', late: 'Kérjük, érkezzen pontosan. 15 percnél nagyobb késés esetén az asztalt nem tudjuk tovább tartani.' },
+  en: { hello: n => `Dear ${n},`, date: 'Date', time: 'Time', guests: 'Guests', g: n => `${n}`, note: 'Requests', reply: 'About your request', addr: 'Address', bye: 'Kind regards', late: 'Please arrive on time. If you are more than 15 minutes late, we cannot hold your table.' }
 };
 
 // további nyelvek (a weboldal nyelve szerint) · 其他语言的邮件模板
@@ -318,13 +318,13 @@ Object.assign(TPL.cancel, {
   ko: { subject: '이전 예약이 취소되었습니다', lead: b => `같은 날 새로운 시간(${b.newTime})으로 예약이 확정되어, 아래의 이전 예약은 취소되었습니다. 새 예약은 그대로 유지됩니다.`, foot: '두 예약이 모두 필요하시면 이 메일에 회신하시거나 전화 주세요:' }
 });
 Object.assign(LBL, {
-  de: { hello: n => `Guten Tag, ${n},`, date: 'Datum', time: 'Uhrzeit', guests: 'Personen', g: n => `${n}`, note: 'Wünsche', reply: 'Zu Ihrer Anfrage', addr: 'Adresse', bye: 'Mit freundlichen Grüßen' },
-  fr: { hello: n => `Bonjour ${n},`, date: 'Date', time: 'Heure', guests: 'Couverts', g: n => `${n}`, note: 'Demandes', reply: 'Concernant votre demande', addr: 'Adresse', bye: 'Bien cordialement' },
-  it: { hello: n => `Gentile ${n},`, date: 'Data', time: 'Orario', guests: 'Persone', g: n => `${n}`, note: 'Richieste', reply: 'In merito alla tua richiesta', addr: 'Indirizzo', bye: 'Cordiali saluti' },
-  es: { hello: n => `Estimado/a ${n}:`, date: 'Fecha', time: 'Hora', guests: 'Personas', g: n => `${n}`, note: 'Peticiones', reply: 'Sobre su petición', addr: 'Dirección', bye: 'Un cordial saludo' },
-  pl: { hello: n => `Dzień dobry, ${n},`, date: 'Data', time: 'Godzina', guests: 'Liczba osób', g: n => `${n}`, note: 'Życzenia', reply: 'W sprawie Państwa prośby', addr: 'Adres', bye: 'Z wyrazami szacunku' },
-  cs: { hello: n => `Dobrý den, ${n},`, date: 'Datum', time: 'Čas', guests: 'Počet osob', g: n => `${n}`, note: 'Přání', reply: 'K vašemu přání', addr: 'Adresa', bye: 'S pozdravem' },
-  ko: { hello: n => `${n}님, 안녕하세요.`, date: '날짜', time: '시간', guests: '인원', g: n => `${n}명`, note: '요청 사항', reply: '요청 사항에 대한 답변', addr: '주소', bye: '감사합니다' }
+  de: { hello: n => `Guten Tag, ${n},`, date: 'Datum', time: 'Uhrzeit', guests: 'Personen', g: n => `${n}`, note: 'Wünsche', reply: 'Zu Ihrer Anfrage', addr: 'Adresse', bye: 'Mit freundlichen Grüßen', late: 'Bitte kommen Sie pünktlich. Bei einer Verspätung von mehr als 15 Minuten können wir Ihren Tisch leider nicht freihalten.' },
+  fr: { hello: n => `Bonjour ${n},`, date: 'Date', time: 'Heure', guests: 'Couverts', g: n => `${n}`, note: 'Demandes', reply: 'Concernant votre demande', addr: 'Adresse', bye: 'Bien cordialement', late: 'Merci d’arriver à l’heure. Au-delà de 15 minutes de retard, nous ne pouvons plus garantir votre table.' },
+  it: { hello: n => `Gentile ${n},`, date: 'Data', time: 'Orario', guests: 'Persone', g: n => `${n}`, note: 'Richieste', reply: 'In merito alla tua richiesta', addr: 'Indirizzo', bye: 'Cordiali saluti', late: 'Ti preghiamo di arrivare puntuale. Con oltre 15 minuti di ritardo non possiamo più tenere il tavolo.' },
+  es: { hello: n => `Estimado/a ${n}:`, date: 'Fecha', time: 'Hora', guests: 'Personas', g: n => `${n}`, note: 'Peticiones', reply: 'Sobre su petición', addr: 'Dirección', bye: 'Un cordial saludo', late: 'Le rogamos que llegue puntual. Con más de 15 minutos de retraso no podemos mantener su mesa.' },
+  pl: { hello: n => `Dzień dobry, ${n},`, date: 'Data', time: 'Godzina', guests: 'Liczba osób', g: n => `${n}`, note: 'Życzenia', reply: 'W sprawie Państwa prośby', addr: 'Adres', bye: 'Z wyrazami szacunku', late: 'Prosimy o punktualne przybycie. W przypadku spóźnienia powyżej 15 minut nie możemy dłużej trzymać stolika.' },
+  cs: { hello: n => `Dobrý den, ${n},`, date: 'Datum', time: 'Čas', guests: 'Počet osob', g: n => `${n}`, note: 'Přání', reply: 'K vašemu přání', addr: 'Adresa', bye: 'S pozdravem', late: 'Prosíme, dorazte včas. Při zpoždění delším než 15 minut vám stůl nemůžeme dále držet.' },
+  ko: { hello: n => `${n}님, 안녕하세요.`, date: '날짜', time: '시간', guests: '인원', g: n => `${n}명`, note: '요청 사항', reply: '요청 사항에 대한 답변', addr: '주소', bye: '감사합니다', late: '시간을 꼭 지켜 주세요. 15분 이상 늦으시면 테이블을 보장해 드릴 수 없습니다.' }
 });
 
 function esc_(s) { return String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c])); }
@@ -337,7 +337,9 @@ function sendGuest_(kind, b, opts) {
   if (b.note && (kind === 'received' || b.reply) && !URL_RE.test(b.note)) rows.push([l.note, b.note]);
   // a személyzet válasza a vendég kérésére (visszaigazoláskor / elutasításkor írják be)
   const reply = String(b.reply || '').trim();
-  const plain = [l.hello(b.name), '', t.lead, ...rows.map(r => `${r[0]}: ${r[1]}`), ...(reply ? ['', `${l.reply}: ${reply}`] : []), '', `${t.foot} ${CFG.PHONE}`, '', l.bye, CFG.RESTAURANT, CFG.SITE].join('\n');
+  // visszaigazoláskor: 15 percnél nagyobb késésnél nem tartjuk az asztalt · 确认邮件：迟到超过15分钟不保留桌子
+  const late = kind === 'confirm' ? l.late : '';
+  const plain = [l.hello(b.name), '', t.lead, ...rows.map(r => `${r[0]}: ${r[1]}`), ...(late ? ['', `⏱ ${late}`] : []), ...(reply ? ['', `${l.reply}: ${reply}`] : []), '', `${t.foot} ${CFG.PHONE}`, '', l.bye, CFG.RESTAURANT, CFG.SITE].join('\n');
   const html = `
   <div style="font-family:Georgia,serif;color:#1d1b18;max-width:560px;margin:0 auto;padding:24px">
     <div style="font-size:20px;letter-spacing:.08em;border-bottom:1px solid #c4a46c;padding-bottom:10px;margin-bottom:18px">ART OF SUSHI · BAZILIKA</div>
@@ -346,6 +348,7 @@ function sendGuest_(kind, b, opts) {
     <table style="font-family:Arial,sans-serif;font-size:14px;background:#faf8f4;border:1px solid #e8e2d6;border-radius:6px;padding:10px 14px;margin:12px 0">
       ${rows.map(r => `<tr><td style="color:#80786a;padding:3px 16px 3px 0">${esc_(r[0])}</td><td style="font-weight:bold">${esc_(r[1])}</td></tr>`).join('')}
     </table>
+    ${late ? `<p style="font-family:Arial,sans-serif;font-size:14px;line-height:1.5;background:#fbf5ea;border-left:3px solid #c4a46c;padding:10px 14px;margin:14px 0"><b>⏱ ${esc_(late)}</b></p>` : ''}
     ${reply ? `<p style="font-family:Arial,sans-serif;font-size:14px;border-left:2px solid #c4a46c;padding:4px 0 4px 12px"><b>${esc_(l.reply)}:</b><br>${esc_(reply).replace(/\n/g, '<br>')}</p>` : ''}
     <p style="font-family:Arial,sans-serif;font-size:14px">${esc_(t.foot)} <b>${CFG.PHONE}</b></p>
     <p style="font-family:Arial,sans-serif;font-size:14px">${esc_(l.bye)}<br>${CFG.RESTAURANT}</p>

@@ -32,6 +32,7 @@
       eyebrow: 'Foglalási kérés elküldve', thanks: n => `Köszönjük, ${n}!`,
       guests: 'Létszám', g: n => `${n} fő`, name: 'Név', phone: 'Telefon', email: 'E-mail', note: 'Egyéb kérés', addr: 'Cím', id: 'Azonosító',
       info: p => `Kérését megkaptuk. Amint visszaigazoltuk, e-mailt küldünk – addig ez még csak kérés. Ha valami változik, hívjon minket: ${p}.`,
+      lateK: 'Fontos', late: ['Kérjük, érkezzen pontosan. ', '15 percnél nagyobb késés', ' esetén az asztalt nem tudjuk tovább tartani.'],
       ok: 'Rendben', close: 'Bezárás', locale: 'hu-HU'
     }
   });
