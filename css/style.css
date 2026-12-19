@@ -395,7 +395,7 @@ html:not(.js) .clip img{clip-path:none;transform:none}
 .check input{width:16px;height:16px;accent-color:var(--gold);flex:none;margin-top:3px}
 .check a{color:var(--text-2)}
 .booking__form .btn{grid-column:span 2;margin-top:10px;padding:1.5em}
-.form-late{grid-column:span 2;display:flex;gap:12px;align-items:flex-start;margin:0;padding:12px 14px;font-size:13px;line-height:1.55;color:var(--text-2,#c8c0b2);
+.form-late{grid-column:1/-1;display:flex;gap:12px;align-items:flex-start;margin:0;padding:12px 14px;font-size:13px;line-height:1.55;color:var(--text-2,#c8c0b2);
   border-left:2px solid var(--gold);background:rgba(196,164,108,.06)}
 .form-late svg{flex:none;width:18px;height:18px;margin-top:1px;color:var(--gold)}
 .form-msg{grid-column:span 2;margin:0;font-size:14px;min-height:1.4em}
@@ -504,7 +504,7 @@ html:not(.js) .clip img{clip-path:none;transform:none}
   .price-card__row .sep{width:46px;height:1px}
   .contact__list{grid-template-columns:1fr}
   .booking__form{grid-template-columns:1fr;padding:26px 22px}
-  .field,.field--half,.guests,.check,.booking__form .btn,.form-msg{grid-column:span 1}
+  .field,.field--half,.guests,.check,.booking__form .btn,.form-late,.form-msg{grid-column:span 1}
   .lightbox{padding:60px 14px}
   .lightbox__prev,.lightbox__next{top:auto;bottom:14px;transform:none}
   .cookie{right:16px;left:16px;max-width:none}
