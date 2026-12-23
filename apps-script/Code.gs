@@ -11,6 +11,7 @@
  *  - minden éjjel törli az elmúlt nap foglalásait és lapját, és létrehozza a 7. napot
  *  - 10 percenként megnézi a Gmailt: ha egy vendég írt és még nem válaszoltunk, a „Levél” oszlopban jelzi (link a levélre)
  *  - péntek és szombat este kétórás sávok: 17:00–19:00, 19:00–21:00 (a táblázatban csak a kezdés: 17:00 / 19:00)
+ *  - ha az 1. sor (fejléc) megsérül: nem épít újra semmit, csak szól; az új foglalás így sem vész el (lásd „Fejléc-őr”)
  *  - levelek: Brevo (ha be van állítva, napi 300 ingyen) → különben Gmail (napi ~100);
  *    ha a keret elfogyott, az állapot mégis átáll, a levél „⏳ függőben” marad és később magától kimegy
  *
@@ -52,8 +53,6 @@ const LABELS = {
   'Beérkezett': 'Beérkezett 提交时间', 'Nyelv': 'Nyelv 语言', 'Azonosító': 'Azonosító 编号'
 };
 const STATUS = { NEW: 'Új 新订单', OK: 'Visszaigazolva 已确认', NO: 'Elutasítva 已拒绝', SHOW: 'Megjelent 已到店', NOSHOW: 'Nem jelent meg 未到店' };
-// régi (csak magyar) állapotok → új, kétnyelvű
-const OLD_STATUS = { 'Új': STATUS.NEW, 'Visszaigazolva': STATUS.OK, 'Elutasítva': STATUS.NO, 'Megjelent': STATUS.SHOW, 'Nem jelent meg': STATUS.NOSHOW };
 // a napi lapok oszlopai (a fő lapból)
 const DAY_COLS = ['Állapot', 'Időpont', 'Név', 'Létszám', 'Telefon', 'Egyéb kérés', 'Levél'];
 const STATUS_COLORS = { 'Új 新订单': '#fde7c3', 'Visszaigazolva 已确认': '#d4edda', 'Elutasítva 已拒绝': '#f9d6d5', 'Megjelent 已到店': '#dbe7fb', 'Nem jelent meg 未到店': '#e6e6e6' };
@@ -97,16 +96,20 @@ function doPost(e) {
 
     const lock = LockService.getScriptLock();
     lock.waitLock(20000);
+    let head;
     try {
-      const sh = sheet_();
-      migrate_(SpreadsheetApp.getActive(), sh); // ha még a régi elrendezés van, előbb átírja (csak egyszer)
+      const main = sheet_();
+      head = ensureHeader_(main);
+      if (head.kind === 'ok') recover_(main);
+      // elcsúszott oszlopok: a fő lapra most nem írunk (rossz oszlopba kerülne), a foglalás a „HOLD” lapon várja meg a javítást
+      const sh = head.kind === 'moved' ? holdSheet_() : main;
       // ugyanaz a foglalás még egyszer (dupla kattintás, újraküldés, újratöltés után): nem lesz új sor, nincs új e-mail
       const dup = findDuplicate_(sh, b);
       if (dup.id) return json_({ ok: true, id: dup.id, duplicate: true });
       // tömeges / ismételt beküldés ellen (a táblázat ne teljen meg szeméttel)
       if (!allow_(b)) return json_({ ok: false, error: 'limit' });
       // ugyanaz a vendég ugyanarra a napra más időpontra: rögzítjük, de jelöljük
-      if (dup.otherTimes.length) b.flag = `⚠ Ugyanaz a vendég aznap már: ${dup.otherTimes.join(', ')} · 同一客人当天已订 ${dup.otherTimes.join(', ')}`;
+      if (dup.otherTimes.length) b.flag = sameDayFlag_(dup.otherTimes);
       const row = new Array(COLS.length).fill('');
       const put = (k, v) => { row[C[k] - 1] = v; };
       put('Dátum', b.dateObj);
@@ -122,11 +125,14 @@ function doPost(e) {
       put('Nyelv', b.lang.toUpperCase());
       put('Azonosító', b.id);
       sh.appendRow(row);
-      formatRows_(sh);
-      sortMain_(sh);
-      syncNoteBoxes_(sh);
-      ensureDayTabs_();
+      if (head.kind === 'ok') {            // sérült fejlécnél nem rendezünk át semmit, csak a sor végére írunk
+        formatRows_(sh);
+        sortMain_(sh);
+        syncNoteBoxes_(sh);
+        ensureDayTabs_();
+      }
     } finally { lock.releaseLock(); }
+    if (head.kind !== 'ok') warnHeader_(head);
 
     // 2026-11-28: a vendég beküldéskor NEM kap automatikus „megkaptuk” levelet (napi levélkeret spórolás) —
     // e-mailt csak akkor kap, amikor az Állapot oszlopban visszaigazoljuk / elutasítjuk (onStatusEdit).
@@ -528,6 +534,7 @@ function menuIsraeli() {
   if (ask.getSelectedButton() !== ui.Button.OK) return;
   const day = parseDayInput_(ask.getResponseText(), today);
   if (!day) { ui.alert('Nem értem a dátumot · 日期格式不对（例：2026-12-24 或 12.24）'); return; }
+  if (headerBlocks_(sheet_())) return;
   const s = israeliStats_(statRows_(), day);
   const [y, mo, d] = day.split('-').map(Number);
   const w = new Date(y, mo - 1, d).getDay();
@@ -568,6 +575,7 @@ function flushPending_() {
   if (!lock.tryLock(15000)) { out.left = keys.length; return out; }
   try {
     const sh = sheet_(), last = sh.getLastRow();
+    if (headerState_(sh).kind === 'moved') { out.left = keys.length; return out; }   // elcsúszott oszlopok: rossz címre menne
     const rows = last > 1 ? sh.getRange(2, 1, last - 1, COLS.length).getValues() : [];
     let noQuota = false;
     for (const k of keys) {
@@ -617,6 +625,11 @@ function onOpen() {
     .addItem('Ismétlődő foglalások törlése · 删除重复订单', 'removeDuplicates')
     .addItem('Beállítás / frissítés · 设置/更新', 'setup')
     .addToUi();
+  // baj van a fejléccel, vagy egy foglalásnak nincs dátuma: megnyitáskor szólunk (a buborék bezárásig marad)
+  try {
+    const w = healthText_(sheet_());
+    if (w) SpreadsheetApp.getActive().toast(w, '⚠ Figyelem · 注意', -1);
+  } catch (err) { console.error('health', err); }
 }
 function menuConfirm() { actOnSelection_('confirm'); }
 function menuReject() { actOnSelection_('reject'); }
@@ -636,6 +649,13 @@ function actOnSelection_(kind) {
 function onStatusEdit(e) {
   if (!e || !e.range) return;
   const sh = e.range.getSheet();
+  // az 1. sorba írtak: rögtön szólunk, amíg a visszavonás (Ctrl+Z) még egy gombnyomás
+  if (sh.getName() === CFG.SHEET && e.range.getRow() === 1) {
+    const h = headerState_(sh);
+    if (h.kind !== 'ok') SpreadsheetApp.getUi().alert('⚠ Az 1. sor megváltozott · 第 1 行表头被改了',
+      `Kérjük, vonja vissza: Ctrl+Z.\n请马上按 Ctrl+Z 撤销。\n\n${headerText_(h)}`, SpreadsheetApp.getUi().ButtonSet.OK);
+    return;
+  }
   if (sh.getName() !== CFG.SHEET || e.range.getColumn() !== C['Állapot'] || e.range.getNumRows() !== 1 || e.range.getNumColumns() !== 1) return;
   const r = e.range.getRow();
   if (r < 2) return;
@@ -651,6 +671,7 @@ function sentKey_(kind, id, email) { return 'sent_' + kind + '_' + (id || String
 
 // a kijelölt / átállított sor: kérdés → levél a vendégnek → állapot; edit = { old } ha a legördülőből jött
 function decide_(sh, r, kind, edit) {
+  if (headerBlocks_(sh)) return;
   const ui = SpreadsheetApp.getUi();
   const props = PropertiesService.getScriptProperties();
   const v = sh.getRange(r, 1, 1, COLS.length).getValues()[0];
@@ -796,14 +817,16 @@ function fmtTime_(t) {
 
 /* =========================================================
    4. Beállítás / frissítés (többször is futtatható)
-   - ha a lap még a régi elrendezésű: előbb rejtett biztonsági másolat, majd átírás az új oszlopokra
-   - a múltbeli és a hibás (elcsúszott) sorok kimaradnak
+   - a mai és későbbi foglalások sorait soha nem építi újra és nem törli (az elmúlt napokat a daily() archiválja)
+   - ha a fejléc sérült: megmutatja, mi a baj, és csak jóváhagyás után írja vissza a hibás fejléccellákat
    ========================================================= */
 function setup() {
   const ss = SpreadsheetApp.getActive();
   ss.setSpreadsheetTimeZone('Europe/Budapest');
   const sh = sheet_();
-  migrate_(ss, sh);
+  const head = ensureHeader_(sh);
+  if (head.kind !== 'ok' && !fixHeader_(ss, sh, head)) return;   // nem nyúltunk semmihez
+  recoverLocked_(sh);
 
   sh.setFrozenRows(1);
   sh.getRange(1, 1, 1, COLS.length).setValues([COLS.map(c => LABELS[c])]);
@@ -916,55 +939,56 @@ function drawDayLines_(sh) {
 
 function today_() { const t = new Date(); t.setHours(0, 0, 0, 0); return t; }
 
-// régi elrendezés → új (a fejléc szövege alapján, így a régi oszlopsorrendtől független)
-function migrate_(ss, sh) {
-  if (reorderCols_(sh)) return;      // ugyanazok az oszlopok, csak más sorrendben: áthelyezés (link, jegyzet, formázás megmarad)
-  const lastC = Math.max(sh.getLastColumn(), 1), last = sh.getLastRow();
-  if (last < 1) return;
-  const head = sh.getRange(1, 1, 1, lastC).getValues()[0].map(h => String(h).trim());
-  const same = COLS.every((c, i) => head[i] === LABELS[c]) && head.slice(COLS.length).every(h => !h);
-  if (same) return;
+/* ---------- Fejléc-őr ----------
+   A kód az oszlopokat a helyük szerint használja, ezért minden írás előtt megnézi az 1. sort.
+     ok    – minden a helyén
+     text  – az oszlopok a helyükön vannak, csak 1–3 fejléccella szövege rossz (pl. rámásoltak egy telefonszámot):
+             az új foglalás a lap aljára kerül, de nem rendezünk és nem törlünk semmit
+     moved – oszlop vagy cella elcsúszott / hiányzik: a fő laphoz nem nyúlunk, az új foglalás a HOLD lapon vár
+   Mindkét esetben szólunk: szerkesztéskor, megnyitáskor és naponta egyszer e-mailben a boltnak.
+   Javítás után a várakozó foglalások maguktól a fő lapra kerülnek (recover_). Újraépítés nincs:
+   2026-12-23-án egy felülírt fejléccella miatt az átépítés kiürítette a teljes telefon oszlopot. */
+const HOLD = 'Várakozó 待并入';
+const HEAD_BAD = 'headbad';          // Script property: mikor szóltunk utoljára; amíg megvan, javítás után helyre kell állni
+const HEAD_TEXT_MAX = 3;
 
-  const stamp = Utilities.formatDate(new Date(), Session.getScriptTimeZone(), 'yyyy-MM-dd HH.mm');
-  sh.copyTo(ss).setName('Mentés 备份 ' + stamp).hideSheet();
+function headLabels_() { return COLS.map(c => LABELS[c]); }
 
-  const keys = ['Beérkezett', 'Dátum', 'Időpont', 'Létszám', 'Név', 'Telefon', 'Email', 'Egyéb kérés', 'Nyelv', 'Állapot', 'Kezelte', 'Belső megjegyzés', 'Azonosító'];
-  const idx = {};
-  head.forEach((h, i) => { const k = keys.find(k => h === k || h.startsWith(k + ' ')); if (k && !(k in idx)) idx[k] = i; });
-  const toStatus = v => OLD_STATUS[v] || (Object.values(STATUS).includes(v) ? v : '');
-  const t0 = today_();
-  const out = [];
-  if (last > 1) {
-    sh.getRange(2, 1, last - 1, lastC).getValues().forEach(r => {
-      const g = k => (k in idx ? r[idx[k]] : '');
-      const d = g('Dátum');
-      if (!(d instanceof Date) || d.getFullYear() < 2000 || d < t0) return;   // múltbeli / elcsúszott / üres sor
-      let note = String(g('Egyéb kérés') || '').trim();
-      let st = toStatus(String(g('Állapot') || '').trim()) || STATUS.NEW;
-      const inNote = toStatus(note);                // az állapotot tévesen a megjegyzés oszlopban állították
-      if (inNote) { if (st === STATUS.NEW) st = inNote; note = ''; }
-      const row = new Array(COLS.length).fill('');
-      const put = (k, v) => { row[C[k] - 1] = v; };
-      put('Dátum', d); put('Időpont', fmtTime_(g('Időpont'))); put('Név', g('Név')); put('Létszám', g('Létszám'));
-      put('Telefon', "'" + String(g('Telefon')).replace(/^'/, '')); put('Email', g('Email')); put('Egyéb kérés', note);
-      put('Állapot', st); put('Beérkezett', g('Beérkezett')); put('Nyelv', g('Nyelv')); put('Azonosító', g('Azonosító'));
-      out.push(row);
-    });
-  }
-  sh.clear();
-  sh.clearConditionalFormatRules();
-  sh.getRange(1, 1, sh.getMaxRows(), sh.getMaxColumns()).clearDataValidations();
-  sh.getRange(1, 1, 1, COLS.length).setValues([COLS.map(c => LABELS[c])]);
-  if (out.length) sh.getRange(2, 1, out.length, COLS.length).setValues(out);
-  sortMain_(sh);
+function headerState_(sh) {
+  const last = sh.getLastRow();
+  if (last < 1) return { kind: 'empty', bad: [] };
+  const want = headLabels_();
+  const head = sh.getRange(1, 1, 1, Math.max(sh.getLastColumn(), 1)).getDisplayValues()[0].map(h => String(h).trim());
+  const bad = [];
+  want.forEach((w, i) => { if (head[i] !== w) bad.push({ col: i + 1, cell: colLetter_(i + 1) + '1', want: w, found: head[i] || '' }); });
+  if (!bad.length) return { kind: 'ok', bad };
+  const shifted = bad.length > HEAD_TEXT_MAX || sh.getMaxColumns() < want.length ||
+    bad.some(b => want.includes(b.found)) ||                       // egy másik oszlop fejléce áll itt
+    head.slice(want.length).some(h => want.includes(h)) ||         // egy fejléc kijjebb csúszott
+    (last > 1 && bad.some(b => sh.getRange(2, b.col, last - 1, 1).getDisplayValues().some(v => String(v[0]).trim() === b.want)));   // a cella lejjebb csúszott
+  return { kind: shifted ? 'moved' : 'text', bad };
 }
 
-// ha a fejlécben pontosan a mostani oszlopok vannak (bármilyen sorrendben), a helyükre teszi őket — adatvesztés nélkül
+// üres lap: fejléc; felcserélt oszlopok: vissza a helyükre (adatvesztés nélkül); minden más: csak jelentjük
+function ensureHeader_(sh) {
+  const h = headerState_(sh);
+  if (h.kind === 'ok') return h;
+  if (h.kind === 'empty') {
+    sh.getRange(1, 1, 1, COLS.length).setValues([headLabels_()]);
+    styleHeader_(sh.getRange(1, 1, 1, COLS.length));
+    sh.setFrozenRows(1);
+    return { kind: 'ok', bad: [] };
+  }
+  return reorderCols_(sh) ? headerState_(sh) : h;
+}
+
+// ha a fejlécben minden oszlopunk pontosan egyszer megvan (bármilyen sorrendben), a helyükre teszi őket;
+// az idegen, beszúrt oszlopok jobbra, a sajátjaink mögé kerülnek
 function reorderCols_(sh) {
-  const want = COLS.map(c => LABELS[c]);
-  const head = () => sh.getRange(1, 1, 1, Math.max(sh.getLastColumn(), 1)).getValues()[0].map(h => String(h).trim());
+  const want = headLabels_();
+  const head = () => sh.getRange(1, 1, 1, Math.max(sh.getLastColumn(), 1)).getDisplayValues()[0].map(h => String(h).trim());
   const h0 = head();
-  if (h0.filter(h => h).length !== want.length || !want.every(w => h0.includes(w))) return false;
+  if (!want.every(w => h0.filter(h => h === w).length === 1)) return false;
   want.forEach((w, i) => {
     const j = head().indexOf(w);
     if (j !== i) sh.moveColumns(sh.getRange(1, j + 1), i + 1);
@@ -972,11 +996,147 @@ function reorderCols_(sh) {
   return true;
 }
 
+function headerText_(h) {
+  const cells = h.bad.slice(0, 4).map(b => `${b.cell}: „${b.found || '—'}” → „${b.want}”`).join('\n') + (h.bad.length > 4 ? '\n…' : '');
+  return (h.kind === 'text'
+    ? 'A fejléc (1. sor) hibás. A foglalásokhoz nem nyúltunk; az új foglalások a lap aljára kerülnek.\n表头（第 1 行）不对。订单没动；新订单先放在表格最下面。'
+    : `Az oszlopok vagy a fejléc elcsúsztak. A foglalásokhoz nem nyúltunk; az új foglalások a „${HOLD}” lapon várnak.\n列或表头错位了。订单没动；新订单先放在「${HOLD}」标签页，修好后会自动并回来。`) +
+    `\n\n${cells}`;
+}
+
+// sorok, ahol van vendég, de nincs érvényes dátum: ezek egyik napi lapon sem látszanak
+function undatedRows_(sh) {
+  const last = sh.getLastRow();
+  if (last < 2) return [];
+  const out = [];
+  sh.getRange(2, 1, last - 1, COLS.length).getValues().forEach((v, i) => {
+    const d = v[C['Dátum'] - 1];
+    if (d instanceof Date && d.getFullYear() >= 2000) return;
+    if (['Név', 'Telefon', 'Email'].some(k => String(v[C[k] - 1] || '').trim())) out.push({ row: i + 2, name: String(v[C['Név'] - 1] || '') });
+  });
+  return out;
+}
+
+// minden, amire figyelni kell, egy szövegben ('' = rendben)
+function healthText_(sh) {
+  const h = headerState_(sh), out = [];
+  if (h.kind === 'text' || h.kind === 'moved') out.push(headerText_(h));
+  if (h.kind === 'ok' || h.kind === 'text') {
+    const u = undatedRows_(sh);
+    if (u.length) out.push(`Hiányzó vagy hibás dátum, a napi lapokon nem látszik · 日期为空或不对，日期标签页里看不到：\n` +
+      u.slice(0, 8).map(x => `${x.row}. sor · 第 ${x.row} 行 ${x.name}`).join('\n') + (u.length > 8 ? '\n…' : ''));
+  }
+  return out.join('\n\n');
+}
+
+// naponta legfeljebb egy e-mail a boltnak; hiba esetén a foglalás attól még mentve van
+function mailHealth_(key, text) {
+  try {
+    const props = PropertiesService.getScriptProperties();
+    const today = Utilities.formatDate(new Date(), 'Europe/Budapest', 'yyyyMMdd');
+    if (props.getProperty(key) === today) return;
+    props.setProperty(key, today);
+    sendMail_({ to: shopEmail_(), subject: '⚠ Foglalási táblázat: ellenőrizze · 订桌表格需要检查', name: 'Foglalás – táblázat',
+      body: `${text}\n\n${SpreadsheetApp.getActive().getUrl()}` });
+  } catch (err) { console.error('health mail', err); }
+}
+function warnHeader_(h) {
+  mailHealth_(HEAD_BAD, headerText_(h) +
+    '\n\nTeendő: írja vissza az 1. sort (Ctrl+Z, vagy Foglalás menü → Beállítás / frissítés). Ne állítson vissza régi verziót.\n' +
+    '怎么办：把第 1 行改回来（Ctrl+Z，或菜单 Foglalás 订桌 → 设置/更新）。不要点「恢复此版本」，会丢掉新订单。');
+}
+
+// menüből / legördülőből indított műveletek: elcsúszott oszlopoknál nem csinálunk semmit (rossz vendégnek menne levél)
+function headerBlocks_(sh, strict) {
+  const h = headerState_(sh);
+  if (h.kind !== 'moved' && !(strict && h.kind === 'text')) return false;
+  SpreadsheetApp.getUi().alert('⚠ Előbb a fejlécet kell javítani · 请先修好表头', `Levél nem ment, semmi nem törlődött. · 没有发邮件，也没有删除任何东西。\n\n${headerText_(h)}`, SpreadsheetApp.getUi().ButtonSet.OK);
+  return true;
+}
+
+// Beállítás menü sérült fejlécnél: „text” esetben jóváhagyás után csak a hibás fejléccellákat írja át (előtte rejtett másolat)
+function fixHeader_(ss, sh, h) {
+  const ui = SpreadsheetApp.getUi();
+  if (h.kind !== 'text') {
+    ui.alert('⚠ Az oszlopok elcsúsztak · 列错位了', `${headerText_(h)}\n\n` +
+      'Nem változtattunk semmin. Vonja vissza a módosítást (Ctrl+Z), vagy kérjen segítséget.\n什么都没改。请按 Ctrl+Z 撤销刚才的改动；撤不回来就先别动，找人帮忙。', ui.ButtonSet.OK);
+    return false;
+  }
+  if (ui.alert('⚠ Hibás fejléc · 表头不对', `${headerText_(h)}\n\n` +
+    'Visszaírja ezeket a fejléccellákat? A foglalások sorai nem változnak (előtte másolat készül).\n' +
+    '要把这几个表头格子改回来吗？订单行不会变，改之前会先备份。', ui.ButtonSet.YES_NO) !== ui.Button.YES) return false;
+  sh.copyTo(ss).setName('Mentés 备份 ' + Utilities.formatDate(new Date(), 'Europe/Budapest', 'yyyy-MM-dd HH.mm.ss')).hideSheet();
+  h.bad.forEach(b => sh.getRange(1, b.col).setValue(b.want));
+  return true;
+}
+
+function holdSheet_() {
+  const ss = SpreadsheetApp.getActive();
+  let s = ss.getSheetByName(HOLD);
+  if (!s) {
+    s = ss.insertSheet(HOLD, ss.getSheets().length);
+    s.getRange(1, 1, 1, COLS.length).setValues([headLabels_()]);
+    styleHeader_(s.getRange(1, 1, 1, COLS.length));
+    s.setFrozenRows(1);
+    s.setTabColor('#d9822b');
+    formatRows_(s);
+  }
+  return s;
+}
+
+// jó fejléc: a várakozó foglalások a fő lapra, rendezés, napi lapok — csak ha előtte baj volt
+function recover_(sh) {
+  const ss = SpreadsheetApp.getActive(), props = PropertiesService.getScriptProperties();
+  const hold = ss.getSheetByName(HOLD);
+  if (!hold && !props.getProperty(HEAD_BAD)) return;
+  const safe = x => (typeof x === 'string' ? cell_(x) : x);   // dátum, szám marad, ami volt
+  if (hold && hold.getLastRow() > 1) {
+    hold.getRange(2, 1, hold.getLastRow() - 1, COLS.length).getValues().forEach(v => {
+      const get = n => v[C[n] - 1];
+      if (!(get('Dátum') instanceof Date)) { if (v.some(x => x !== '')) sh.appendRow(v.map(safe)); return; }
+      const b = { id: String(get('Azonosító')), email: get('Email'), phone: get('Telefon'), dateObj: get('Dátum'), time: fmtTime_(get('Időpont')) };
+      const dup = findDuplicate_(sh, b);
+      if (dup.id) return;                                        // közben már bekerült
+      const row = v.map(safe);
+      row[C['Telefon'] - 1] = "'" + String(b.phone).replace(/^'/, '');
+      if (dup.otherTimes.length) {                               // a jelzést a fő lap alapján írjuk újra
+        const req = guestNote_(get('Egyéb kérés'));
+        row[C['Egyéb kérés'] - 1] = sameDayFlag_(dup.otherTimes) + (req ? ' | ' + req : '');
+      }
+      sh.appendRow(row);
+    });
+    SpreadsheetApp.flush();
+  }
+  if (hold) ss.deleteSheet(hold);
+  formatRows_(sh);
+  sortMain_(sh);
+  syncNoteBoxes_(sh);
+  ensureDayTabs_();
+  props.deleteProperty(HEAD_BAD);
+}
+
+function recoverLocked_(sh) {
+  const lock = LockService.getScriptLock();
+  if (!lock.tryLock(15000)) return;      // épp foglalás érkezik: a következő foglalás / 10 perces ellenőrzés elvégzi
+  try { recover_(sh); } finally { lock.releaseLock(); }
+}
+
+function sameDayFlag_(times) { return `⚠ Ugyanaz a vendég aznap már: ${times.join(', ')} · 同一客人当天已订 ${times.join(', ')}`; }
+
 /* =========================================================
    5. Minden éjjel (0:10): elmúlt napok foglalásai → névtelenül az „Archív 历史” lapra, majd törlés; 7 napi lap
    ========================================================= */
 function daily() {
   const sh = sheet_();
+  const head = ensureHeader_(sh);
+  if (head.kind !== 'ok') {              // sérült fejléc: ma nem törlünk semmit (a biztonsági másolatokat sem)
+    warnHeader_(head);
+    if (head.kind === 'text') ensureDayTabs_();
+    return;
+  }
+  recoverLocked_(sh);
+  const undated = undatedRows_(sh);
+  if (undated.length) mailHealth_('undated', healthText_(sh));
   const last = sh.getLastRow();
   const t0 = today_();
   if (last > 1) {
@@ -1104,6 +1264,7 @@ function findDuplicate_(sh, b) {
 function removeDuplicates() {
   const ui = SpreadsheetApp.getUi();
   const sh = sheet_();
+  if (headerBlocks_(sh, true)) return;
   const last = sh.getLastRow();
   if (last < 2) { ui.alert('Nincs ismétlődő foglalás.\n没有重复订单。'); return; }
   const rows = sh.getRange(2, 1, last - 1, COLS.length).getValues();
@@ -1202,6 +1363,7 @@ function menuReply() {
   if (sh.getName() !== CFG.SHEET) { ui.alert(`Kérjük, a „${CFG.SHEET}” lapon jelölje ki a foglalás sorát.\n请在「${CFG.SHEET}」表里选中订单那一行。`); return; }
   const r = sh.getActiveRange().getRow();
   if (r < 2) { ui.alert('Jelöljön ki egy foglalást (ne a fejlécet).\n请选中一条订单（不是表头）。'); return; }
+  if (headerBlocks_(sh)) return;
   const v = sh.getRange(r, 1, 1, COLS.length).getValues()[0];
   const get = n => v[C[n] - 1];
   const b = {
@@ -1287,6 +1449,7 @@ function menuMailDone() {
   if (sh.getName() !== CFG.SHEET) { ui.alert(`Kérjük, a „${CFG.SHEET}” lapon jelölje ki a foglalás sorát.\n请在「${CFG.SHEET}」表里选中订单那一行。`); return; }
   const rng = sh.getActiveRange();
   if (rng.getLastRow() < 2) { ui.alert('Jelöljön ki egy foglalást (ne a fejlécet).\n请选中一条订单（不是表头）。'); return; }
+  if (headerBlocks_(sh)) return;
   const top = Math.max(rng.getRow(), 2), n = rng.getLastRow() - top + 1;
   const v = sh.getRange(top, 1, n, COLS.length).getValues();
   const props = PropertiesService.getScriptProperties(), now = String(Date.now());
@@ -1305,6 +1468,9 @@ function checkMail() {
   if (!lock.tryLock(15000)) return 0;     // épp foglalás érkezik / fut valami: majd legközelebb
   try {
     const sh = sheet_();
+    const head = ensureHeader_(sh);
+    if (head.kind === 'ok') recover_(sh); else warnHeader_(head);
+    if (head.kind === 'moved') return 0;
     const last = sh.getLastRow();
     const props = PropertiesService.getScriptProperties();
     const all = props.getProperties();
