@@ -866,9 +866,49 @@ Nyelv: ${T('langName')}`;
     menuBtn.setAttribute('aria-label', T(body.classList.contains('menu-open') ? 'menuClose' : 'menuOpen'));
   });
 
+  /* ----- Ideiglenes felugró közlemény (pl. január 1. zárva): data-until napjáig (budapesti idő), munkamenetenként egyszer ----- */
+  // amíg él, a kis alsó közlemény nem jelenik meg (ugyanazt mondaná); utána magától eltűnik, kódot nem kell módosítani
+  const pop = $('#pop');
+  const popActive = !!pop && new Intl.DateTimeFormat('en-CA', { timeZone: CONFIG.TZ }).format(new Date()) <= pop.dataset.until;
+  if (popActive) {
+    const key = 'aos-pop-' + pop.dataset.until;
+    let seen = false; try { seen = sessionStorage.getItem(key) === '1'; } catch {}
+    let last = null;
+    const close = () => {
+      if (pop.hidden || pop.classList.contains('is-out')) return;
+      try { sessionStorage.setItem(key, '1'); } catch {}
+      pop.classList.add('is-out');
+      body.classList.toggle('is-locked', false);
+      setTimeout(() => { pop.hidden = true; if (last && last.focus) last.focus({ preventScroll: true }); }, reduce ? 0 : 450);
+    };
+    $$('[data-pop-close]', pop).forEach(b => b.addEventListener('click', close));
+    pop.addEventListener('keydown', e => {
+      if (e.key === 'Escape') close();
+      if (e.key === 'Tab') {   // a fókusz az ablakon belül marad
+        const f = $$('button', pop), i = f.indexOf(document.activeElement);
+        e.preventDefault();
+        f[(i + (e.shiftKey ? -1 : 1) + f.length) % f.length].focus();
+      }
+    });
+    const busy = () => body.classList.contains('is-locked') || body.classList.contains('menu-open');
+    const open = () => {
+      if (busy()) { setTimeout(open, 1000); return; }   // menü / galéria / foglalási ablak nyitva: később
+      last = document.activeElement;
+      pop.hidden = false;
+      body.classList.add('is-locked');
+      requestAnimationFrame(() => requestAnimationFrame(() => pop.classList.add('is-in')));
+      $('.pop__card', pop).focus({ preventScroll: true });
+    };
+    // a nyitó animáció után jelenik meg
+    if (!seen) {
+      const wait = () => (root.classList.contains('intro-in') && !busy()) ? setTimeout(open, reduce ? 0 : 900) : setTimeout(wait, 200);
+      wait();
+    }
+  }
+
   /* ----- Közlemény: csak a megadott napok között ----- */
   const notice = $('.notice'), nr = window.AOS_RUNTIME && AOS_RUNTIME.notice;
-  if (notice && nr) {
+  if (notice && nr && !popActive) {
     const d = new Intl.DateTimeFormat('en-CA', { timeZone: CONFIG.TZ }).format(new Date());
     let closed = false; try { closed = sessionStorage.getItem('aos-notice') === notice.textContent.trim(); } catch {}
     if ((!nr.from || d >= nr.from) && (!nr.to || d <= nr.to) && !closed) notice.hidden = false;

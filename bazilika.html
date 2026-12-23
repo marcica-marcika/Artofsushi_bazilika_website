@@ -394,6 +394,21 @@
     <span class="lightbox__count"></span>
   </div>
 
+  <!-- Ideiglenes közlemény (felugró ablak): data-until napjáig látszik (budapesti idő), utána magától eltűnik -->
+  <div class="pop" id="pop" role="dialog" aria-modal="true" aria-labelledby="pop-title" data-until="2027-01-01" hidden>
+    <div class="pop__veil" data-pop-close></div>
+    <div class="pop__card" tabindex="-1">
+      <button type="button" class="pop__x" data-pop-close aria-label="Bezárás">×</button>
+      <p class="pop__kicker" translate="no">Art of Sushi Bazilika</p>
+      <p class="pop__date" aria-hidden="true" translate="no"><span>01</span><i></i><span>01</span></p>
+      <h2 class="pop__title" id="pop-title">Január 1-jén zárva tartunk</h2>
+      <p class="pop__text">Kedves Vendégeink! 2027. január 1-jén, pénteken éttermünk zárva tart, és erre a napra asztalfoglalást sem fogadunk.</p>
+      <p class="pop__text">Január 2-tól a megszokott nyitvatartással, 12:00 – 00:00 között várjuk Önöket.</p>
+      <p class="pop__sign">Boldog új évet kívánunk!</p>
+      <button type="button" class="pop__ok" data-pop-close>Rendben</button>
+    </div>
+  </div>
+
   <!-- Közlemény (Pages CMS: Közlemény) -->
   <div class="notice" role="status" hidden data-cms-if="notice.show">
     <p data-cms="notice.text">December 24-én 18:00-kor zárunk.</p>
