@@ -28,6 +28,8 @@
     sending: 'Küldés folyamatban…',
     langName: 'magyar',
     kitchen: 'Figyelem: a konyha 23:00-kor zár, az utolsó rendelést addig tudjuk felvenni.',
+    closedDay: 'Ezen a napon zárva tartunk, erre a napra nem lehet foglalni. Kérjük, válasszon másik napot.',
+    closedOpt: 'Zárva',
     bk: {
       eyebrow: 'Foglalási kérés elküldve', thanks: n => `Köszönjük, ${n}!`,
       guests: 'Létszám', g: n => `${n} fő`, name: 'Név', phone: 'Telefon', email: 'E-mail', note: 'Egyéb kérés', addr: 'Cím', id: 'Azonosító',

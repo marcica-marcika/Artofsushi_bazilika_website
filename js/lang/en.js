@@ -15,6 +15,8 @@
   sending: 'Sending…',
   langName: 'angol',
   kitchen: 'Please note: our kitchen closes at 23:00, last orders are taken until then.',
+  closedDay: 'We are closed on this day, so no bookings can be made for it. Please choose another date.',
+  closedOpt: 'Closed',
   bk: {
     eyebrow: 'Booking request sent', thanks: n => `Thank you, ${n}!`,
     guests: 'Guests', g: n => `${n} ${n == 1 ? 'guest' : 'guests'}`, name: 'Name', phone: 'Phone', email: 'Email', note: 'Requests', addr: 'Address', id: 'Reference',

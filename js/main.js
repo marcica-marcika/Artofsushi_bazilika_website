@@ -21,7 +21,9 @@
     PHONE: document.documentElement.dataset.phone || '+36 30 516 1606',
     OPEN_HOUR: hourOf(document.documentElement.dataset.open || '12:00'),
     CLOSE_HOUR: hourOf(document.documentElement.dataset.close || '00:00', true),
-    TZ: 'Europe/Budapest'
+    TZ: 'Europe/Budapest',
+    // zárva tartó napok (ÉÉÉÉ-HH-NN): ezekre nem lehet foglalni – az apps-script/Code.gs CFG.CLOSED_DAYS-ben is szerepeljen
+    CLOSED_DAYS: ['2027-01-01']
   };
 
   // nyelvfüggő szövegek (js/i18n.js)
@@ -630,6 +632,7 @@
   const hm = x => `${pad(Math.floor(x) % 24)}:00`;
   const hours = (from, to) => { const o = []; for (let x = from; x <= to; x++) o.push([hm(x), hm(x)]); return o; };
   const timesFor = v => {
+    if (CONFIG.CLOSED_DAYS.includes(v)) return { list: [], closed: true };
     const first = Math.ceil(CONFIG.OPEN_HOUR);
     const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(v || '');
     if (m && m[2] === '02' && m[3] === '14')
@@ -637,17 +640,18 @@
     return { list: [...hours(first, 15), ...[16, 18, 20, 22].map(h => [hm(h), hm(h)])], kitchen: true };
   };
   const timeNote = $('#f-time-note');
-  let kitchenDay = false;
+  let kitchenDay = false, closedDay = false;
   const syncNote = () => {
     if (!timeNote) return;
-    const on = kitchenDay && KITCHEN_LATE.includes(time.value);
+    const on = closedDay || (kitchenDay && KITCHEN_LATE.includes(time.value));
     timeNote.hidden = !on;
-    timeNote.textContent = on ? T('kitchen') : '';
+    timeNote.textContent = closedDay ? T('closedDay') : on ? T('kitchen') : '';
+    timeNote.classList.toggle('is-closed', closedDay);
   };
   const isPast = (ymd, t) => { const n = budNow(); return ymd < n.ymd || (ymd === n.ymd && t <= n.hm); };
   // ma már nincs szabad időpont (pl. 22:00 után): a naptárban is csak holnaptól lehet választani
   const syncMin = () => {
-    const n = budNow(), left = timesFor(n.ymd).list.some(([v]) => !isPast(n.ymd, v));
+    const n = budNow(), left = !CONFIG.CLOSED_DAYS.includes(n.ymd) && timesFor(n.ymd).list.some(([v]) => !isPast(n.ymd, v));
     date.min = left ? n.ymd : addDays(n.ymd, 1);
     if (date.value && date.value < date.min) { date.value = ''; syncDate(); }
   };
@@ -655,14 +659,19 @@
     syncMin();
     const prev = time.value, t = timesFor(date.value);
     kitchenDay = !!t.kitchen;
+    const wasClosed = closedDay;
+    closedDay = !!t.closed;
     time.length = 0;
     const ok = [];
+    if (closedDay) { const o = new Option(T('closedOpt'), ''); o.disabled = true; time.add(o); }
     t.list.forEach(([v, label]) => {
       const o = new Option(label, v);
       if (date.value && isPast(date.value, v)) o.disabled = true; else ok.push(v);
       time.add(o);
     });
     time.value = ok.includes(prev) ? prev : ['19:00', '18:00'].find(x => ok.includes(x)) || ok[ok.length - 1] || '';
+    if (closedDay) time.selectedIndex = 0;
+    if (closedDay || wasClosed) time.closest('.field')?.classList.toggle('invalid', closedDay);
     syncNote();
   };
   time.addEventListener('change', syncNote);
@@ -711,6 +720,7 @@
       inp.closest('.field')?.classList.toggle('invalid', !valid);
       if (!valid) ok = false;
     });
+    if (CONFIG.CLOSED_DAYS.includes(date.value)) { msg.classList.add('err'); msg.textContent = T('closedDay'); return; }
     if (!ok) { msg.classList.add('err'); msg.textContent = T('formErr'); return; }
     if (isPast(date.value, time.value)) {   // közben elmúlt az időpont
       fillTimes();
@@ -765,7 +775,7 @@ Nyelv: ${T('langName')}`;
     } catch (err) {
       msg.classList.add('err');
       // a szerver megmondja, miért nem fogadta el: a vendég (és mi tesztelésnél) lássa az okát
-      const why = { limit: 'failLimit', captcha: 'failCaptcha', invalid: 'failInvalid', past: 'failPast' }[err && err.message];
+      const why = { limit: 'failLimit', captcha: 'failCaptcha', invalid: 'failInvalid', past: 'failPast', closed: 'closedDay' }[err && err.message];
       msg.textContent = T(why || 'fail', CONFIG.PHONE) + (why ? '' : ` (${String(err && err.message || 'net').slice(0, 20)})`);
       if (why === 'failPast') { fillTimes(); time.closest('.field')?.classList.add('invalid'); }
       if (window.turnstile) try { turnstile.reset(); } catch {} // a Turnstile-jegy egyszer használható: újrapróbáláshoz új kell
@@ -856,9 +866,49 @@ Nyelv: ${T('langName')}`;
     menuBtn.setAttribute('aria-label', T(body.classList.contains('menu-open') ? 'menuClose' : 'menuOpen'));
   });
 
+  /* ----- Ideiglenes felugró közlemény (pl. január 1. zárva): data-until napjáig (budapesti idő), munkamenetenként egyszer ----- */
+  // amíg él, a kis alsó közlemény nem jelenik meg (ugyanazt mondaná); utána magától eltűnik, kódot nem kell módosítani
+  const pop = $('#pop');
+  const popActive = !!pop && new Intl.DateTimeFormat('en-CA', { timeZone: CONFIG.TZ }).format(new Date()) <= pop.dataset.until;
+  if (popActive) {
+    const key = 'aos-pop-' + pop.dataset.until;
+    let seen = false; try { seen = sessionStorage.getItem(key) === '1'; } catch {}
+    let last = null;
+    const close = () => {
+      if (pop.hidden || pop.classList.contains('is-out')) return;
+      try { sessionStorage.setItem(key, '1'); } catch {}
+      pop.classList.add('is-out');
+      body.classList.toggle('is-locked', false);
+      setTimeout(() => { pop.hidden = true; if (last && last.focus) last.focus({ preventScroll: true }); }, reduce ? 0 : 450);
+    };
+    $$('[data-pop-close]', pop).forEach(b => b.addEventListener('click', close));
+    pop.addEventListener('keydown', e => {
+      if (e.key === 'Escape') close();
+      if (e.key === 'Tab') {   // a fókusz az ablakon belül marad
+        const f = $$('button', pop), i = f.indexOf(document.activeElement);
+        e.preventDefault();
+        f[(i + (e.shiftKey ? -1 : 1) + f.length) % f.length].focus();
+      }
+    });
+    const busy = () => body.classList.contains('is-locked') || body.classList.contains('menu-open');
+    const open = () => {
+      if (busy()) { setTimeout(open, 1000); return; }   // menü / galéria / foglalási ablak nyitva: később
+      last = document.activeElement;
+      pop.hidden = false;
+      body.classList.add('is-locked');
+      requestAnimationFrame(() => requestAnimationFrame(() => pop.classList.add('is-in')));
+      $('.pop__card', pop).focus({ preventScroll: true });
+    };
+    // a nyitó animáció után jelenik meg
+    if (!seen) {
+      const wait = () => (root.classList.contains('intro-in') && !busy()) ? setTimeout(open, reduce ? 0 : 900) : setTimeout(wait, 200);
+      wait();
+    }
+  }
+
   /* ----- Közlemény: csak a megadott napok között ----- */
   const notice = $('.notice'), nr = window.AOS_RUNTIME && AOS_RUNTIME.notice;
-  if (notice && nr) {
+  if (notice && nr && !popActive) {
     const d = new Intl.DateTimeFormat('en-CA', { timeZone: CONFIG.TZ }).format(new Date());
     let closed = false; try { closed = sessionStorage.getItem('aos-notice') === notice.textContent.trim(); } catch {}
     if ((!nr.from || d >= nr.from) && (!nr.to || d <= nr.to) && !closed) notice.hidden = false;

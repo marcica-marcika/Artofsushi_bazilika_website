@@ -17,6 +17,8 @@
     sending: 'Odesílá se…',
     langName: 'cseh',
     kitchen: 'Upozornění: kuchyně zavírá ve 23:00, do té doby přijímáme poslední objednávky.',
+    closedDay: 'V tento den máme zavřeno, rezervace není možná. Vyberte prosím jiný den.',
+    closedOpt: 'Zavřeno',
     bk: {
       eyebrow: 'Žádost o rezervaci odeslána', thanks: n => `Děkujeme, ${n}!`,
       guests: 'Počet osob', g: n => `${n} ${os(n)}`, name: 'Jméno', phone: 'Telefon', email: 'E-mail', note: 'Přání', addr: 'Adresa', id: 'Číslo',

@@ -15,6 +15,8 @@
   sending: 'Envoi en cours…',
   langName: 'francia',
   kitchen: 'À noter : notre cuisine ferme à 23:00 ; les dernières commandes sont prises jusque-là.',
+  closedDay: 'Nous sommes fermés ce jour-là, aucune réservation n’est possible. Veuillez choisir une autre date.',
+  closedOpt: 'Fermé',
   bk: {
     eyebrow: 'Demande de réservation envoyée', thanks: n => `Merci, ${n} !`,
     guests: 'Couverts', g: n => `${n} ${n == 1 ? 'personne' : 'personnes'}`, name: 'Nom', phone: 'Téléphone', email: 'E-mail', note: 'Demandes', addr: 'Adresse', id: 'Référence',

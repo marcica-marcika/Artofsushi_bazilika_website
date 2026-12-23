@@ -136,7 +136,13 @@
   "Elfogad": "Přijmout",
   "Galéria kép {n}": "Obrázek z galerie {n}",
   "Art of Sushi Bazilika térkép": "Mapa Art of Sushi Bazilika",
-  "Kérjük, érkezzen pontosan. 15 percnél nagyobb késés esetén az asztalt nem tudjuk tovább tartani.": "Prosíme, dorazte včas. Při zpoždění delším než 15 minut vám stůl nemůžeme dále držet."
+  "Kérjük, érkezzen pontosan. 15 percnél nagyobb késés esetén az asztalt nem tudjuk tovább tartani.": "Prosíme, dorazte včas. Při zpoždění delším než 15 minut vám stůl nemůžeme dále držet.",
+  "Január 1-jén zárva tartunk": "1. ledna zavřeno",
+  "Kedves Vendégeink! 2027. január 1-jén, pénteken éttermünk zárva tart, és erre a napra asztalfoglalást sem fogadunk.": "Vážení hosté, v pátek 1. ledna 2027 bude naše restaurace zavřená a na tento den nepřijímáme rezervace.",
+  "Január 2-tól a megszokott nyitvatartással, 12:00 – 00:00 között várjuk Önöket.": "Od 2. ledna se na vás těšíme v obvyklé otevírací době, 12:00 – 00:00.",
+  "Boldog új évet kívánunk!": "Šťastný nový rok!",
+  "Rendben": "Rozumím",
+  "Január 1-jén zárva tartunk.": "1. ledna máme zavřeno."
  },
  "attr": {
   "Foglalás": "Rezervovat"

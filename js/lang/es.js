@@ -15,6 +15,8 @@
   sending: 'Enviando…',
   langName: 'spanyol',
   kitchen: 'Tenga en cuenta que la cocina cierra a las 23:00; hasta esa hora aceptamos los últimos pedidos.',
+  closedDay: 'Ese día permanecemos cerrados y no es posible reservar. Elija otra fecha.',
+  closedOpt: 'Cerrado',
   bk: {
     eyebrow: 'Solicitud de reserva enviada', thanks: n => `¡Gracias, ${n}!`,
     guests: 'Personas', g: n => `${n} ${n == 1 ? 'persona' : 'personas'}`, name: 'Nombre', phone: 'Teléfono', email: 'Correo', note: 'Peticiones', addr: 'Dirección', id: 'Referencia',
