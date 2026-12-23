@@ -17,6 +17,8 @@
     sending: 'Wysyłanie…',
     langName: 'lengyel',
     kitchen: 'Uwaga: kuchnia jest czynna do 23:00, do tej pory przyjmujemy ostatnie zamówienia.',
+    closedDay: 'Tego dnia restauracja jest nieczynna, rezerwacja nie jest możliwa. Prosimy wybrać inny dzień.',
+    closedOpt: 'Nieczynne',
     bk: {
       eyebrow: 'Prośba o rezerwację wysłana', thanks: n => `Dziękujemy, ${n}!`,
       guests: 'Liczba osób', g: n => `${n} ${os(n)}`, name: 'Imię i nazwisko', phone: 'Telefon', email: 'E-mail', note: 'Życzenia', addr: 'Adres', id: 'Numer',

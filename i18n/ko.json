@@ -136,7 +136,13 @@
   "Elfogad": "동의",
   "Galéria kép {n}": "갤러리 이미지 {n}",
   "Art of Sushi Bazilika térkép": "Art of Sushi Bazilika 지도",
-  "Kérjük, érkezzen pontosan. 15 percnél nagyobb késés esetén az asztalt nem tudjuk tovább tartani.": "시간을 꼭 지켜 주세요. 15분 이상 늦으시면 테이블을 보장해 드릴 수 없습니다."
+  "Kérjük, érkezzen pontosan. 15 percnél nagyobb késés esetén az asztalt nem tudjuk tovább tartani.": "시간을 꼭 지켜 주세요. 15분 이상 늦으시면 테이블을 보장해 드릴 수 없습니다.",
+  "Január 1-jén zárva tartunk": "1월 1일 휴무",
+  "Kedves Vendégeink! 2027. január 1-jén, pénteken éttermünk zárva tart, és erre a napra asztalfoglalást sem fogadunk.": "고객 여러분, 2027년 1월 1일(금)은 휴무이며 이날의 예약은 받지 않습니다.",
+  "Január 2-tól a megszokott nyitvatartással, 12:00 – 00:00 között várjuk Önöket.": "1월 2일부터 평소와 같이 12:00 – 00:00에 영업합니다.",
+  "Boldog új évet kívánunk!": "새해 복 많이 받으세요!",
+  "Rendben": "확인",
+  "Január 1-jén zárva tartunk.": "1월 1일은 휴무입니다."
  },
  "attr": {
   "Foglalás": "예약"

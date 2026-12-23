@@ -15,6 +15,8 @@
   sending: 'Wird gesendet…',
   langName: 'német',
   kitchen: 'Bitte beachten Sie: Unsere Küche schließt um 23:00 Uhr, bis dahin nehmen wir die letzten Bestellungen an.',
+  closedDay: 'An diesem Tag haben wir geschlossen, Reservierungen sind nicht möglich. Bitte wählen Sie einen anderen Tag.',
+  closedOpt: 'Geschlossen',
   bk: {
     eyebrow: 'Reservierungsanfrage gesendet', thanks: n => `Vielen Dank, ${n}!`,
     guests: 'Personen', g: n => `${n} ${n == 1 ? 'Person' : 'Personen'}`, name: 'Name', phone: 'Telefon', email: 'E-Mail', note: 'Wünsche', addr: 'Adresse', id: 'Referenz',

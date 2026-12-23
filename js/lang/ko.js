@@ -15,6 +15,8 @@
   sending: '전송 중…',
   langName: 'koreai',
   kitchen: '참고: 주방은 23:00에 마감하며, 그때까지 마지막 주문을 받습니다.',
+  closedDay: '이날은 휴무로 예약할 수 없습니다. 다른 날짜를 선택해 주세요.',
+  closedOpt: '휴무',
   bk: {
     eyebrow: '예약 요청 완료', thanks: n => `${n}님, 감사합니다!`,
     guests: '인원', g: n => `${n}명`, name: '이름', phone: '전화', email: '이메일', note: '요청 사항', addr: '주소', id: '예약 번호',

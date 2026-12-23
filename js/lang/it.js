@@ -15,6 +15,8 @@
   sending: 'Invio in corso…',
   langName: 'olasz',
   kitchen: 'Attenzione: la cucina chiude alle 23:00, fino ad allora accettiamo le ultime ordinazioni.',
+  closedDay: 'In questo giorno siamo chiusi e non è possibile prenotare. Scegli un’altra data.',
+  closedOpt: 'Chiuso',
   bk: {
     eyebrow: 'Richiesta di prenotazione inviata', thanks: n => `Grazie, ${n}!`,
     guests: 'Persone', g: n => `${n} ${n == 1 ? 'persona' : 'persone'}`, name: 'Nome', phone: 'Telefono', email: 'E-mail', note: 'Richieste', addr: 'Indirizzo', id: 'Codice',

@@ -58,6 +58,38 @@
     setTimeout(() => { location.href = href; }, 1350);
   }));
 
+  // ideiglenes közlemény: data-until napjáig (budapesti idő), munkamenetenként egyszer; utána magától eltűnik
+  const pop = document.getElementById('pop');
+  if (pop) {
+    const today = new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Budapest' }).format(new Date());
+    const key = 'aos-pop-' + pop.dataset.until;
+    let seen = false; try { seen = sessionStorage.getItem(key) === '1'; } catch {}
+    if (today <= pop.dataset.until && !seen) {
+      let last = null;
+      const close = () => {
+        if (pop.hidden || pop.classList.contains('is-out')) return;
+        try { sessionStorage.setItem(key, '1'); } catch {}
+        pop.classList.add('is-out');
+        setTimeout(() => { pop.hidden = true; if (last && last.focus) last.focus({ preventScroll: true }); }, reduce ? 0 : 450);
+      };
+      pop.querySelectorAll('[data-pop-close]').forEach(b => b.addEventListener('click', close));
+      pop.addEventListener('keydown', e => {
+        if (e.key === 'Escape') close();
+        if (e.key === 'Tab') {   // a fókusz az ablakon belül marad
+          const f = [...pop.querySelectorAll('button')], i = f.indexOf(document.activeElement);
+          e.preventDefault();
+          f[(i + (e.shiftKey ? -1 : 1) + f.length) % f.length].focus();
+        }
+      });
+      setTimeout(() => {
+        last = document.activeElement;
+        pop.hidden = false;
+        requestAnimationFrame(() => requestAnimationFrame(() => pop.classList.add('is-in')));
+        pop.querySelector('.pop__card').focus({ preventScroll: true });
+      }, reduce ? 0 : 1400);
+    }
+  }
+
   // vissza gombnál (bfcache) álljon vissza a kezdőállapot
   addEventListener('pageshow', e => {
     if (!e.persisted) return;

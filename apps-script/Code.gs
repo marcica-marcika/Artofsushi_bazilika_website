@@ -25,6 +25,7 @@ const CFG = {
   SITE: 'https://artofsushibp.hu/bazilika',
   DAY_TABS: 7,
   MAX_GUESTS: 30,
+  CLOSED_DAYS: ['2027-01-01'], // zárva tartó napok (ÉÉÉÉ-HH-NN): ezekre nem fogadunk foglalást — a js/main.js CONFIG.CLOSED_DAYS-zel egyezzen
   MAX_DAYS_AHEAD: 180,     // legfeljebb ennyi nappal előre lehet foglalni
   MAX_PER_HOUR: 20,        // összesen ennyi új foglalás óránként (védi a napi ~100 e-mailes Gmail-keretet)
   MAX_PER_GUEST_DAY: 3,    // ugyanarról az e-mail címről / telefonszámról naponta legfeljebb ennyi
@@ -91,6 +92,8 @@ function doPost(e) {
     const nowB = new Date();
     if (b.date === Utilities.formatDate(nowB, 'Europe/Budapest', 'yyyy-MM-dd') &&
         b.time <= Utilities.formatDate(nowB, 'Europe/Budapest', 'HH:mm')) return json_({ ok: false, error: 'past' });
+    // zárva tartó nap (pl. január 1.): nem foglalható
+    if (CFG.CLOSED_DAYS.indexOf(b.date) >= 0) return json_({ ok: false, error: 'closed' });
 
     const lock = LockService.getScriptLock();
     lock.waitLock(20000);
